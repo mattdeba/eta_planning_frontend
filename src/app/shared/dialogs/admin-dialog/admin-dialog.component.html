@@ -1,0 +1,74 @@
+<p-dialog
+  *ngIf="visible"
+  [visible]="visible"
+  (visibleChange)="onVisibleChange($event)"
+  [modal]="true"
+  [style]="{ width: 'min(760px, 96vw)' }"
+  [draggable]="false"
+  [resizable]="false"
+  header="Configuration">
+  <div *ngIf="visible" [formGroup]="adminForm">
+    <div class="form-grid admin-form" *ngIf="adminType === 'clients'">
+      <label>Code<input pInputText [formControl]="adminControl('code')"></label>
+      <label>Nom<input pInputText [formControl]="adminControl('displayName')"></label>
+      <label>Contact<input pInputText [formControl]="adminControl('contactName')"></label>
+      <label>Email<input pInputText [formControl]="adminControl('email')"></label>
+      <label>Telephone<input pInputText [formControl]="adminControl('phone')"></label>
+      <label class="wide">Notes<textarea pInputTextarea [formControl]="adminControl('notes')" rows="3"></textarea></label>
+      <label class="switch-row">Actif<p-inputSwitch [formControl]="adminControl('isActive')"></p-inputSwitch></label>
+    </div>
+
+    <div class="form-grid admin-form" *ngIf="adminType === 'employees'">
+      <label>Code<input pInputText [formControl]="adminControl('code')"></label>
+      <label>Prenom<input pInputText [formControl]="adminControl('firstName')"></label>
+      <label>Nom<input pInputText [formControl]="adminControl('lastName')"></label>
+      <label>Email<input pInputText [formControl]="adminControl('email')"></label>
+      <label>Telephone<input pInputText [formControl]="adminControl('phone')"></label>
+      <label>Journee (min)<p-inputNumber [formControl]="adminControl('dailyMinutes')" [min]="1" [max]="1440"></p-inputNumber></label>
+      <label class="wide">User ID lie<input pInputText [formControl]="adminControl('userId')"></label>
+      <label class="switch-row">Actif<p-inputSwitch [formControl]="adminControl('isActive')"></p-inputSwitch></label>
+    </div>
+
+    <div class="form-grid admin-form" *ngIf="adminType === 'materials'">
+      <label>Code<input pInputText [formControl]="adminControl('code')"></label>
+      <label>Nom<input pInputText [formControl]="adminControl('name')"></label>
+      <label>Immatriculation<input pInputText [formControl]="adminControl('registrationNumber')"></label>
+      <label>Code analytique<input pInputText [formControl]="adminControl('analyticCode')"></label>
+      <label class="switch-row">Actif<p-inputSwitch [formControl]="adminControl('isActive')"></p-inputSwitch></label>
+    </div>
+
+    <div class="form-grid admin-form" *ngIf="adminType === 'articles'">
+      <label>Code<input pInputText [formControl]="adminControl('code')"></label>
+      <label>Nom<input pInputText [formControl]="adminControl('name')"></label>
+      <label>Type<p-dropdown [options]="articleTypeOptions" [formControl]="adminControl('type')" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" appendTo="body"></p-dropdown></label>
+      <label class="switch-row">Actif<p-inputSwitch [formControl]="adminControl('isActive')"></p-inputSwitch></label>
+    </div>
+
+    <div class="form-grid admin-form" *ngIf="adminType === 'units'">
+      <label>Code<input pInputText [formControl]="adminControl('code')"></label>
+      <label>Libelle<input pInputText [formControl]="adminControl('label')"></label>
+      <label class="switch-row">Actif<p-inputSwitch [formControl]="adminControl('isActive')"></p-inputSwitch></label>
+    </div>
+
+    <div class="form-grid admin-form" *ngIf="adminType === 'tariffCategories'">
+      <label>Nom<input pInputText [formControl]="adminControl('name')"></label>
+      <label class="switch-row">Actif<p-inputSwitch [formControl]="adminControl('isActive')"></p-inputSwitch></label>
+    </div>
+
+    <div class="form-grid admin-form" *ngIf="adminType === 'tariffs'">
+      <label>Article<p-dropdown [options]="articleOptions$ | async" [formControl]="adminControl('articleId')" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" appendTo="body"></p-dropdown></label>
+      <label>Unite<p-dropdown [options]="unitOptions$ | async" [formControl]="adminControl('unitId')" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" appendTo="body"></p-dropdown></label>
+      <label>Categorie<p-dropdown [options]="categoryOptions$ | async" [formControl]="adminControl('categoryId')" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" [showClear]="true" appendTo="body"></p-dropdown></label>
+      <label>Libelle<input pInputText [formControl]="adminControl('label')"></label>
+      <label>Prix unitaire<p-inputNumber [formControl]="adminControl('unitPrice')" mode="currency" currency="EUR" locale="fr-FR"></p-inputNumber></label>
+      <label>Valide depuis<input pInputText type="date" [formControl]="adminControl('validFrom')"></label>
+      <label>Valide jusque<input pInputText type="date" [formControl]="adminControl('validTo')"></label>
+      <label class="switch-row">Actif<p-inputSwitch [formControl]="adminControl('isActive')"></p-inputSwitch></label>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" class="p-button-text" label="Annuler" (click)="close()"></button>
+    <button pButton type="button" icon="pi pi-save" label="Enregistrer" (click)="saveAdmin()"></button>
+  </ng-template>
+</p-dialog>

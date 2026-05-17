@@ -1,0 +1,77 @@
+<section class="page-section">
+  <div class="section-heading">
+    <div>
+      <h2>Saisies journalieres</h2>
+      <p>Temps, distances, quantites, materiels et consommables.</p>
+    </div>
+    <button pButton icon="pi pi-plus" label="Nouvelle saisie" (click)="openEntryDialog()"></button>
+  </div>
+
+  <div class="filter-grid" [formGroup]="filtersForm">
+    <label>
+      Debut
+      <p-calendar formControlName="start" dateFormat="dd/mm/yy" [showTime]="true" hourFormat="24" appendTo="body"></p-calendar>
+    </label>
+    <label>
+      Fin
+      <p-calendar formControlName="end" dateFormat="dd/mm/yy" [showTime]="true" hourFormat="24" appendTo="body"></p-calendar>
+    </label>
+    <label>
+      Employes
+      <p-multiSelect [options]="employeeOptions$ | async" formControlName="employeeIds" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" appendTo="body"></p-multiSelect>
+    </label>
+    <label>
+      Clients
+      <p-multiSelect [options]="clientOptions$ | async" formControlName="clientIds" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" appendTo="body"></p-multiSelect>
+    </label>
+    <label>
+      Materiels
+      <p-multiSelect [options]="materialOptions$ | async" formControlName="materialIds" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" appendTo="body"></p-multiSelect>
+    </label>
+    <label>
+      Statut
+      <p-dropdown [options]="validationOptions" formControlName="validated" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" appendTo="body"></p-dropdown>
+    </label>
+    <button pButton icon="pi pi-search" label="Rechercher" [loading]="(loading$ | async) || false" (click)="loadEntries()"></button>
+  </div>
+
+  <p-table [value]="(entries$ | async) || []" dataKey="id" [paginator]="true" [rows]="12" responsiveLayout="scroll">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Date</th>
+        <th>Employe</th>
+        <th>Client</th>
+        <th>Article</th>
+        <th>Materiel</th>
+        <th>Duree</th>
+        <th>Perso</th>
+        <th>Statut</th>
+        <th></th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-entry>
+      <tr>
+        <td>
+          <strong>{{ entry.startAt | date:'dd/MM/yyyy' }}</strong>
+          <small>{{ entry.startAt | date:'HH:mm' }} - {{ entry.endAt | date:'HH:mm' }}</small>
+        </td>
+        <td>{{ employeeLabel(entry.employee) }}</td>
+        <td>{{ entry.client?.displayName || '-' }}</td>
+        <td>{{ entry.article?.name || '-' }}</td>
+        <td>{{ entryMaterialLabel(entry) }}</td>
+        <td>{{ formatMinutes(entry.employeeMinutes) }}</td>
+        <td>{{ entry.personalKm || 0 }} km / {{ (entry.personalAmount || 0) | number:'1.2-2' }} EUR</td>
+        <td><p-tag [value]="validationLabel(entry)" [severity]="validationSeverity(entry)"></p-tag></td>
+        <td class="row-actions">
+          <button pButton icon="pi pi-pencil" class="p-button-text" pTooltip="Modifier" (click)="openEntryDialog(entry)"></button>
+          <button pButton icon="pi pi-trash" class="p-button-text p-button-danger" pTooltip="Supprimer" [disabled]="entry.validatedAt && !(auth.canValidate$ | async)" (click)="deleteEntry(entry)"></button>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr><td colspan="9">Aucune saisie trouvee.</td></tr>
+    </ng-template>
+  </p-table>
+</section>
+
+<app-time-entry-dialog [(visible)]="entryDialog" [entry]="selectedEntry"></app-time-entry-dialog>

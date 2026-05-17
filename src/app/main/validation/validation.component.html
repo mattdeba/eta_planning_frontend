@@ -1,0 +1,45 @@
+<section class="page-section">
+  <div class="section-heading">
+    <div>
+      <h2>Saisies a valider</h2>
+      <p>Selectionnez les lignes pretes a verrouiller.</p>
+    </div>
+    <button pButton icon="pi pi-check" label="Valider la selection" [disabled]="!selectedEntries.length" (click)="validateSelected()"></button>
+  </div>
+
+  <p-table
+    [value]="(unvalidatedEntries$ | async) || []"
+    dataKey="id"
+    [(selection)]="selectedEntries"
+    [paginator]="true"
+    [rows]="12"
+    responsiveLayout="scroll">
+    <ng-template pTemplate="header">
+      <tr>
+        <th style="width: 3rem"><p-tableHeaderCheckbox></p-tableHeaderCheckbox></th>
+        <th>Date</th>
+        <th>Employe</th>
+        <th>Client</th>
+        <th>Article</th>
+        <th>Materiel</th>
+        <th>Duree</th>
+        <th>Commentaire</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-entry>
+      <tr>
+        <td><p-tableCheckbox [value]="entry"></p-tableCheckbox></td>
+        <td>{{ entry.startAt | date:'dd/MM/yyyy HH:mm' }}</td>
+        <td>{{ employeeLabel(entry.employee) }}</td>
+        <td>{{ entry.client?.displayName || '-' }}</td>
+        <td>{{ entry.article?.name || '-' }}</td>
+        <td>{{ entryMaterialLabel(entry) }}</td>
+        <td>{{ formatMinutes(entry.employeeMinutes) }}</td>
+        <td>{{ entry.comment || '-' }}</td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr><td colspan="8">Aucune saisie a valider.</td></tr>
+    </ng-template>
+  </p-table>
+</section>

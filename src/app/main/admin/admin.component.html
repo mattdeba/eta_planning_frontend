@@ -1,0 +1,132 @@
+<section class="page-section" *ngIf="vm$ | async as vm">
+  <div class="section-heading">
+    <div>
+      <h2>Configuration ETA</h2>
+      <p>Tables statiques utilisees par les saisies quotidiennes.</p>
+    </div>
+  </div>
+
+  <p-tabView>
+    <p-tabPanel *ngFor="let tab of adminTabs" [header]="tab.label" [leftIcon]="tab.icon">
+      <div class="section-actions">
+        <button pButton icon="pi pi-plus" label="Ajouter" (click)="openAdminDialog(tab.type)"></button>
+      </div>
+
+      <p-table *ngIf="tab.type === 'clients'" [value]="vm.clients" [paginator]="true" [rows]="10" responsiveLayout="scroll">
+        <ng-template pTemplate="header"><tr><th>Code</th><th>Nom</th><th>Contact</th><th>Email</th><th>Actif</th><th></th></tr></ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr>
+            <td>{{ row.code || '-' }}</td>
+            <td>{{ row.displayName }}</td>
+            <td>{{ row.contactName || '-' }}</td>
+            <td>{{ row.email || '-' }}</td>
+            <td><p-tag [value]="row.isActive ? 'Oui' : 'Non'" [severity]="statusSeverity(row.isActive)"></p-tag></td>
+            <td class="row-actions">
+              <button pButton icon="pi pi-pencil" class="p-button-text" (click)="openAdminDialog('clients', row)"></button>
+              <button pButton [icon]="row.isActive ? 'pi pi-ban' : 'pi pi-check'" class="p-button-text" (click)="toggleStaticRow('clients', row)"></button>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+
+      <p-table *ngIf="tab.type === 'employees'" [value]="vm.employees" [paginator]="true" [rows]="10" responsiveLayout="scroll">
+        <ng-template pTemplate="header"><tr><th>Code</th><th>Nom</th><th>Email</th><th>Journee</th><th>Actif</th><th></th></tr></ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr>
+            <td>{{ row.code || '-' }}</td>
+            <td>{{ row.firstName }} {{ row.lastName }}</td>
+            <td>{{ row.email || '-' }}</td>
+            <td>{{ formatMinutes(row.dailyMinutes) }}</td>
+            <td><p-tag [value]="row.isActive ? 'Oui' : 'Non'" [severity]="statusSeverity(row.isActive)"></p-tag></td>
+            <td class="row-actions">
+              <button pButton icon="pi pi-pencil" class="p-button-text" (click)="openAdminDialog('employees', row)"></button>
+              <button pButton [icon]="row.isActive ? 'pi pi-ban' : 'pi pi-check'" class="p-button-text" (click)="toggleStaticRow('employees', row)"></button>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+
+      <p-table *ngIf="tab.type === 'materials'" [value]="vm.materials" [paginator]="true" [rows]="10" responsiveLayout="scroll">
+        <ng-template pTemplate="header"><tr><th>Code</th><th>Nom</th><th>Immatriculation</th><th>Analytique</th><th>Actif</th><th></th></tr></ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr>
+            <td>{{ row.code || '-' }}</td>
+            <td>{{ row.name }}</td>
+            <td>{{ row.registrationNumber || '-' }}</td>
+            <td>{{ row.analyticCode || '-' }}</td>
+            <td><p-tag [value]="row.isActive ? 'Oui' : 'Non'" [severity]="statusSeverity(row.isActive)"></p-tag></td>
+            <td class="row-actions">
+              <button pButton icon="pi pi-pencil" class="p-button-text" (click)="openAdminDialog('materials', row)"></button>
+              <button pButton [icon]="row.isActive ? 'pi pi-ban' : 'pi pi-check'" class="p-button-text" (click)="toggleStaticRow('materials', row)"></button>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+
+      <p-table *ngIf="tab.type === 'articles'" [value]="vm.articles" [paginator]="true" [rows]="10" responsiveLayout="scroll">
+        <ng-template pTemplate="header"><tr><th>Code</th><th>Nom</th><th>Type</th><th>Actif</th><th></th></tr></ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr>
+            <td>{{ row.code }}</td>
+            <td>{{ row.name }}</td>
+            <td>{{ articleTypeLabel(row.type) }}</td>
+            <td><p-tag [value]="row.isActive ? 'Oui' : 'Non'" [severity]="statusSeverity(row.isActive)"></p-tag></td>
+            <td class="row-actions">
+              <button pButton icon="pi pi-pencil" class="p-button-text" (click)="openAdminDialog('articles', row)"></button>
+              <button pButton [icon]="row.isActive ? 'pi pi-ban' : 'pi pi-check'" class="p-button-text" (click)="toggleStaticRow('articles', row)"></button>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+
+      <p-table *ngIf="tab.type === 'units'" [value]="vm.units" [paginator]="true" [rows]="10" responsiveLayout="scroll">
+        <ng-template pTemplate="header"><tr><th>Code</th><th>Libelle</th><th>Actif</th><th></th></tr></ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr>
+            <td>{{ row.code }}</td>
+            <td>{{ row.label }}</td>
+            <td><p-tag [value]="row.isActive ? 'Oui' : 'Non'" [severity]="statusSeverity(row.isActive)"></p-tag></td>
+            <td class="row-actions">
+              <button pButton icon="pi pi-pencil" class="p-button-text" (click)="openAdminDialog('units', row)"></button>
+              <button pButton [icon]="row.isActive ? 'pi pi-ban' : 'pi pi-check'" class="p-button-text" (click)="toggleStaticRow('units', row)"></button>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+
+      <p-table *ngIf="tab.type === 'tariffCategories'" [value]="vm.tariffCategories" [paginator]="true" [rows]="10" responsiveLayout="scroll">
+        <ng-template pTemplate="header"><tr><th>Nom</th><th>Actif</th><th></th></tr></ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr>
+            <td>{{ row.name }}</td>
+            <td><p-tag [value]="row.isActive ? 'Oui' : 'Non'" [severity]="statusSeverity(row.isActive)"></p-tag></td>
+            <td class="row-actions">
+              <button pButton icon="pi pi-pencil" class="p-button-text" (click)="openAdminDialog('tariffCategories', row)"></button>
+              <button pButton [icon]="row.isActive ? 'pi pi-ban' : 'pi pi-check'" class="p-button-text" (click)="toggleStaticRow('tariffCategories', row)"></button>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+
+      <p-table *ngIf="tab.type === 'tariffs'" [value]="vm.tariffs" [paginator]="true" [rows]="10" responsiveLayout="scroll">
+        <ng-template pTemplate="header"><tr><th>Libelle</th><th>Article</th><th>Unite</th><th>Categorie</th><th>Prix</th><th>Actif</th><th></th></tr></ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr>
+            <td>{{ row.label }}</td>
+            <td>{{ row.article?.name || '-' }}</td>
+            <td>{{ row.unit?.code || '-' }}</td>
+            <td>{{ row.category?.name || '-' }}</td>
+            <td>{{ row.unitPrice | number:'1.2-4' }}</td>
+            <td><p-tag [value]="row.isActive ? 'Oui' : 'Non'" [severity]="statusSeverity(row.isActive)"></p-tag></td>
+            <td class="row-actions">
+              <button pButton icon="pi pi-pencil" class="p-button-text" (click)="openAdminDialog('tariffs', row)"></button>
+              <button pButton [icon]="row.isActive ? 'pi pi-ban' : 'pi pi-check'" class="p-button-text" (click)="toggleStaticRow('tariffs', row)"></button>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </p-tabPanel>
+  </p-tabView>
+</section>
+
+<app-admin-dialog [(visible)]="adminDialog" [adminType]="adminType" [adminEdit]="adminEdit"></app-admin-dialog>

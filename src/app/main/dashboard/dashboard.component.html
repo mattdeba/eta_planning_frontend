@@ -1,0 +1,56 @@
+<section class="dashboard">
+  <div class="metric">
+    <span>Heures sur la periode</span>
+    <strong>{{ formatMinutes(totalMinutes$ | async) }}</strong>
+  </div>
+  <div class="metric">
+    <span>Saisies a valider</span>
+    <strong>{{ (unvalidatedEntries$ | async)?.length || 0 }}</strong>
+  </div>
+  <div class="metric">
+    <span>Kilometres perso</span>
+    <strong>{{ ((totalKm$ | async) || 0) | number:'1.0-1' }}</strong>
+  </div>
+  <div class="metric">
+    <span>Materiels utilises</span>
+    <strong>{{ (usedMaterialsCount$ | async) || 0 }}</strong>
+  </div>
+
+  <section class="page-section span-all">
+    <div class="section-heading">
+      <div>
+        <h2>Dernieres saisies</h2>
+        <p *ngIf="lastSearch$ | async as search">{{ search.start | date:'dd/MM/yyyy' }} - {{ search.end | date:'dd/MM/yyyy' }}</p>
+      </div>
+      <button pButton icon="pi pi-plus" label="Nouvelle saisie" (click)="openEntryDialog()"></button>
+    </div>
+
+    <p-table [value]="(latestEntries$ | async) || []" responsiveLayout="scroll">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Date</th>
+          <th>Employe</th>
+          <th>Client</th>
+          <th>Article</th>
+          <th>Duree</th>
+          <th>Statut</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-entry>
+        <tr>
+          <td>{{ entry.startAt | date:'dd/MM HH:mm' }}</td>
+          <td>{{ employeeLabel(entry.employee) }}</td>
+          <td>{{ entry.client?.displayName || '-' }}</td>
+          <td>{{ entry.article?.name || '-' }}</td>
+          <td>{{ formatMinutes(entry.employeeMinutes) }}</td>
+          <td><p-tag [value]="validationLabel(entry)" [severity]="validationSeverity(entry)"></p-tag></td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr><td colspan="6">Aucune saisie sur la periode.</td></tr>
+      </ng-template>
+    </p-table>
+  </section>
+</section>
+
+<app-time-entry-dialog [(visible)]="entryDialog" [entry]="selectedEntry"></app-time-entry-dialog>

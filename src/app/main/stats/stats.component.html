@@ -1,0 +1,68 @@
+<section class="page-section">
+  <div class="section-heading">
+    <div>
+      <h2>Statistiques</h2>
+      <p>Suivi hebdomadaire des temps et synthese mensuelle.</p>
+    </div>
+    <button pButton icon="pi pi-refresh" label="Actualiser" [loading]="(loading$ | async) || false" (click)="loadStats()"></button>
+  </div>
+
+  <div class="filter-grid compact" [formGroup]="statsFiltersForm">
+    <label>
+      Debut
+      <p-calendar formControlName="start" dateFormat="dd/mm/yy" [showTime]="true" hourFormat="24" appendTo="body"></p-calendar>
+    </label>
+    <label>
+      Fin
+      <p-calendar formControlName="end" dateFormat="dd/mm/yy" [showTime]="true" hourFormat="24" appendTo="body"></p-calendar>
+    </label>
+    <label>
+      Employes
+      <p-multiSelect [options]="employeeOptions$ | async" formControlName="employeeIds" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" appendTo="body"></p-multiSelect>
+    </label>
+  </div>
+
+  <div class="stats-grid">
+    <section>
+      <h3>Semaines</h3>
+      <p-table [value]="(weekStats$ | async) || []" responsiveLayout="scroll">
+        <ng-template pTemplate="header">
+          <tr><th>Semaine</th><th>Periode</th><th>Total</th></tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr>
+            <td>S{{ row.week }} {{ row.year }}</td>
+            <td>{{ row.weekStart }} - {{ row.weekEnd }}</td>
+            <td>{{ formatMinutes(row.totalMinutes) }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </section>
+
+    <section>
+      <h3>Mois</h3>
+      <p-table [value]="(monthStats$ | async) || []" responsiveLayout="scroll">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>Mois</th>
+            <th>Client</th>
+            <th>ETA</th>
+            <th>Maintenance</th>
+            <th>Absence</th>
+            <th>Km</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr>
+            <td>{{ row.month }}</td>
+            <td>{{ formatMinutes(row.clientWork) }}</td>
+            <td>{{ formatMinutes(row.etaWork) }}</td>
+            <td>{{ formatMinutes(row.maintenance) }}</td>
+            <td>{{ formatMinutes(row.absence) }}</td>
+            <td>{{ row.personalKm | number:'1.0-1' }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </section>
+  </div>
+</section>

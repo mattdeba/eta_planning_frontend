@@ -1,0 +1,106 @@
+<p-dialog
+  *ngIf="visible"
+  [visible]="visible"
+  (visibleChange)="onVisibleChange($event)"
+  [modal]="true"
+  [style]="{ width: 'min(980px, 96vw)' }"
+  [draggable]="false"
+  [resizable]="false"
+  header="Saisie de temps">
+  <div class="form-grid" [formGroup]="entryForm">
+    <label>
+      Employe
+      <p-dropdown [options]="employeeOptions$ | async" formControlName="employeeId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" appendTo="body"></p-dropdown>
+    </label>
+    <label>
+      Client
+      <p-dropdown [options]="clientOptions$ | async" formControlName="clientId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" [showClear]="true" appendTo="body"></p-dropdown>
+    </label>
+    <label>
+      Article principal
+      <p-dropdown [options]="articleOptions$ | async" formControlName="articleId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" appendTo="body"></p-dropdown>
+    </label>
+    <label>
+      Debut
+      <p-calendar formControlName="startAt" dateFormat="dd/mm/yy" [showTime]="true" hourFormat="24" appendTo="body"></p-calendar>
+    </label>
+    <label>
+      Fin
+      <p-calendar formControlName="endAt" dateFormat="dd/mm/yy" [showTime]="true" hourFormat="24" appendTo="body"></p-calendar>
+    </label>
+    <label>
+      Duree forcee (min)
+      <p-inputNumber formControlName="durationMinutes" [min]="1"></p-inputNumber>
+    </label>
+    <label>
+      Temps salarie (min)
+      <p-inputNumber formControlName="employeeMinutes" [min]="1"></p-inputNumber>
+    </label>
+    <label>
+      Km perso
+      <p-inputNumber formControlName="personalKm" [min]="0" [minFractionDigits]="0" [maxFractionDigits]="2"></p-inputNumber>
+    </label>
+    <label>
+      Montant perso
+      <p-inputNumber formControlName="personalAmount" mode="currency" currency="EUR" locale="fr-FR"></p-inputNumber>
+    </label>
+    <label class="switch-row">
+      Demi-journee
+      <p-inputSwitch formControlName="halfDay"></p-inputSwitch>
+    </label>
+    <label class="wide">
+      Commentaire
+      <textarea pInputTextarea formControlName="comment" rows="3"></textarea>
+    </label>
+  </div>
+
+  <div class="subform" [formGroup]="entryForm">
+    <div class="subform-header">
+      <h3>Materiels</h3>
+      <button pButton icon="pi pi-plus" class="p-button-text" label="Ajouter" (click)="addMaterialRow()"></button>
+    </div>
+    <div formArrayName="materials">
+      <div class="subform-row" *ngFor="let row of materialsArray.controls; let i = index" [formGroupName]="i">
+        <p-dropdown [options]="materialOptions$ | async" formControlName="materialId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" placeholder="Materiel" appendTo="body"></p-dropdown>
+        <p-inputNumber formControlName="meterStart" placeholder="Compteur debut" [minFractionDigits]="0" [maxFractionDigits]="2"></p-inputNumber>
+        <p-inputNumber formControlName="meterEnd" placeholder="Compteur fin" [minFractionDigits]="0" [maxFractionDigits]="2"></p-inputNumber>
+        <button pButton icon="pi pi-trash" class="p-button-text p-button-danger" (click)="removeMaterialRow(i)"></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="subform" [formGroup]="entryForm">
+    <div class="subform-header">
+      <h3>Quantites facturees</h3>
+      <button pButton icon="pi pi-plus" class="p-button-text" label="Ajouter" (click)="addQuantityRow()"></button>
+    </div>
+    <div formArrayName="quantities">
+      <div class="subform-row" *ngFor="let row of quantitiesArray.controls; let i = index" [formGroupName]="i">
+        <p-dropdown [options]="tariffOptions$ | async" formControlName="tariffId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" placeholder="Tarif" appendTo="body"></p-dropdown>
+        <p-inputNumber formControlName="quantity" placeholder="Quantite" [min]="0" [minFractionDigits]="0" [maxFractionDigits]="3"></p-inputNumber>
+        <button pButton icon="pi pi-trash" class="p-button-text p-button-danger" (click)="removeQuantityRow(i)"></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="subform" [formGroup]="entryForm">
+    <div class="subform-header">
+      <h3>Consommables</h3>
+      <button pButton icon="pi pi-plus" class="p-button-text" label="Ajouter" (click)="addConsumableRow()"></button>
+    </div>
+    <div formArrayName="consumables">
+      <div class="subform-row consumable" *ngFor="let row of consumablesArray.controls; let i = index" [formGroupName]="i">
+        <p-dropdown [options]="articleOptions$ | async" formControlName="articleId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" placeholder="Article" appendTo="body"></p-dropdown>
+        <p-dropdown [options]="materialOptions$ | async" formControlName="materialId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" [showClear]="true" placeholder="Materiel" appendTo="body"></p-dropdown>
+        <p-dropdown [options]="tariffOptions$ | async" formControlName="tariffId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" [showClear]="true" placeholder="Tarif" appendTo="body"></p-dropdown>
+        <p-inputNumber formControlName="quantity" placeholder="Quantite" [min]="0" [minFractionDigits]="0" [maxFractionDigits]="3"></p-inputNumber>
+        <button pButton icon="pi pi-trash" class="p-button-text p-button-danger" (click)="removeConsumableRow(i)"></button>
+      </div>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" class="p-button-text" label="Annuler" (click)="close()"></button>
+    <button pButton type="button" icon="pi pi-save" label="Enregistrer" (click)="saveEntry()"></button>
+  </ng-template>
+</p-dialog>
