@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, catchError, of, switchMap, tap, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, combineLatest, map, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
 import { ApiService } from './api.service';
 
 export type EtaRole = 'owner' | 'admin' | 'employee' | 'material_manager' | 'client_contact';
@@ -35,6 +35,16 @@ export class AuthService {
   public readonly user$ = new BehaviorSubject<User | null>(null);
   public readonly loading$ = new BehaviorSubject<boolean>(true);
   public readonly etaId$ = new BehaviorSubject<string | null>(this.currentEtaId);
+  public readonly currentMembership$ = combineLatest([this.user$, this.etaId$]).pipe(
+    map(([user, etaId]) => this.findMembership(user, etaId)),
+    shareReplay(1),
+  );
+  public readonly canAdmin$ = this.currentMembership$.pipe(
+    map((membership) => ['owner', 'admin', 'material_manager'].includes(membership?.role || '')),
+  );
+  public readonly canValidate$ = this.currentMembership$.pipe(
+    map((membership) => ['owner', 'admin'].includes(membership?.role || '')),
+  );
 
   constructor(private readonly api: ApiService) {}
 
@@ -51,10 +61,7 @@ export class AuthService {
   }
 
   get currentMembership(): EtaMembership | null {
-    const user = this.user$.value;
-    if (!user) return null;
-    const selectedEtaId = this.currentEtaId || user.activeEtaId;
-    return user.memberships.find((membership) => membership.etaId === selectedEtaId) || user.memberships[0] || null;
+    return this.findMembership(this.user$.value, this.currentEtaId);
   }
 
   get canAdmin(): boolean {
@@ -156,5 +163,11 @@ export class AuthService {
   private storeTokens(tokens: AuthResponse): void {
     localStorage.setItem(ACCESS_TOKEN_KEY, tokens.accessToken);
     localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refreshToken);
+  }
+
+  private findMembership(user: User | null, etaId: string | null): EtaMembership | null {
+    if (!user) return null;
+    const selectedEtaId = etaId || user.activeEtaId;
+    return user.memberships.find((membership) => membership.etaId === selectedEtaId) || user.memberships[0] || null;
   }
 }
