@@ -58,6 +58,15 @@ export class MainComponent implements OnInit, OnDestroy {
   public selectedEntries: TimeEntry[] = [];
   public weekStats: WeekStat[] = [];
   public monthStats: MonthStat[] = [];
+  public etaOptions: SelectOption[] = [];
+  public employeeOptions: SelectOption[] = [];
+  public clientOptions: SelectOption[] = [];
+  public materialOptions: SelectOption[] = [];
+  public articleOptions: SelectOption[] = [];
+  public tariffOptions: SelectOption[] = [];
+  public unitOptions: SelectOption[] = [];
+  public categoryOptions: SelectOption[] = [];
+
 
   public entryDialog = false;
   public selectedEntry: TimeEntry | null = null;
@@ -122,6 +131,7 @@ export class MainComponent implements OnInit, OnDestroy {
       this.auth.selectEta(etaId, false);
     }
 
+    this.rebuildSelectOptions();
     this.resetPeriods();
     this.refreshAll();
   }
@@ -186,6 +196,7 @@ export class MainComponent implements OnInit, OnDestroy {
             this.units = res.units || [];
             this.tariffCategories = res.tariffCategories || [];
             this.tariffs = res.tariffs || [];
+            this.rebuildSelectOptions();
 
             this.loadEntries();
             this.loadStats();
@@ -375,57 +386,43 @@ export class MainComponent implements OnInit, OnDestroy {
         });
   }
 
-  get etaOptions(): SelectOption[] {
-    return this.user.memberships.map((membership) => ({
+  private rebuildSelectOptions(): void {
+    this.etaOptions = (this.user?.memberships || []).map((membership) => ({
       label: membership.etaName || membership.etaId,
       value: membership.etaId,
     }));
-  }
 
-  get employeeOptions(): SelectOption[] {
-    return this.employees.map((employee) => ({
+    this.employeeOptions = this.employees.map((employee) => ({
       label: `${employee.firstName} ${employee.lastName}${employee.isActive ? '' : ' (inactif)'}`,
       value: employee.id,
     }));
-  }
 
-  get clientOptions(): SelectOption[] {
-    return this.clients.map((client) => ({
+    this.clientOptions = this.clients.map((client) => ({
       label: `${client.displayName}${client.isActive ? '' : ' (inactif)'}`,
       value: client.id,
     }));
-  }
 
-  get materialOptions(): SelectOption[] {
-    return this.materials.map((material) => ({
+    this.materialOptions = this.materials.map((material) => ({
       label: `${material.name}${material.code ? ` (${material.code})` : ''}${material.isActive ? '' : ' (inactif)'}`,
       value: material.id,
     }));
-  }
 
-  get articleOptions(): SelectOption[] {
-    return this.articles.map((article) => ({
+    this.articleOptions = this.articles.map((article) => ({
       label: `${article.code} - ${article.name}${article.isActive ? '' : ' (inactif)'}`,
       value: article.id,
     }));
-  }
 
-  get tariffOptions(): SelectOption[] {
-    return this.tariffs.map((tariff) => ({
+    this.tariffOptions = this.tariffs.map((tariff) => ({
       label: `${tariff.label}${tariff.unit?.code ? ` / ${tariff.unit.code}` : ''}${tariff.isActive ? '' : ' (inactif)'}`,
       value: tariff.id,
     }));
-  }
 
-  get unitOptions(): SelectOption[] {
-    return this.units.map((unit) => ({
+    this.unitOptions = this.units.map((unit) => ({
       label: `${unit.code} - ${unit.label}${unit.isActive ? '' : ' (inactif)'}`,
       value: unit.id,
     }));
-  }
 
-  get categoryOptions(): SelectOption[] {
-    return this.tariffCategories.map((category) => ({
+    this.categoryOptions = this.tariffCategories.map((category) => ({
       label: `${category.name}${category.isActive ? '' : ' (inactif)'}`,
       value: category.id,
     }));

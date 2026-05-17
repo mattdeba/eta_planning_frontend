@@ -42,6 +42,10 @@
                         [formControl]="selectedEtaControl"
                         optionLabel="label"
                         optionValue="value"
+                        [filter]="true"
+                        filterBy="label"
+                        [resetFilterOnHide]="true"
+                        [autoDisplayFirst]="false"
                         appendTo="body"
                         (onChange)="changeEta($event.value)">
                 </p-dropdown>
@@ -125,19 +129,19 @@
                 </label>
                 <label>
                     Employes
-                    <p-multiSelect [options]="employeeOptions" formControlName="employeeIds" optionLabel="label" optionValue="value" appendTo="body"></p-multiSelect>
+                    <p-multiSelect [options]="employeeOptions" formControlName="employeeIds" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" appendTo="body"></p-multiSelect>
                 </label>
                 <label>
                     Clients
-                    <p-multiSelect [options]="clientOptions" formControlName="clientIds" optionLabel="label" optionValue="value" appendTo="body"></p-multiSelect>
+                    <p-multiSelect [options]="clientOptions" formControlName="clientIds" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" appendTo="body"></p-multiSelect>
                 </label>
                 <label>
                     Materiels
-                    <p-multiSelect [options]="materialOptions" formControlName="materialIds" optionLabel="label" optionValue="value" appendTo="body"></p-multiSelect>
+                    <p-multiSelect [options]="materialOptions" formControlName="materialIds" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" appendTo="body"></p-multiSelect>
                 </label>
                 <label>
                     Statut
-                    <p-dropdown [options]="validationOptions" formControlName="validated" optionLabel="label" optionValue="value" appendTo="body"></p-dropdown>
+                    <p-dropdown [options]="validationOptions" formControlName="validated" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" appendTo="body"></p-dropdown>
                 </label>
                 <button pButton icon="pi pi-search" label="Rechercher" [loading]="loading" (click)="loadEntries()"></button>
             </div>
@@ -247,7 +251,7 @@
                 </label>
                 <label>
                     Employes
-                    <p-multiSelect [options]="employeeOptions" formControlName="employeeIds" optionLabel="label" optionValue="value" appendTo="body"></p-multiSelect>
+                    <p-multiSelect [options]="employeeOptions" formControlName="employeeIds" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" appendTo="body"></p-multiSelect>
                 </label>
             </div>
 
@@ -440,15 +444,15 @@
     <div class="form-grid" [formGroup]="entryForm">
         <label>
             Employe
-            <p-dropdown [options]="employeeOptions" formControlName="employeeId" optionLabel="label" optionValue="value" appendTo="body"></p-dropdown>
+            <p-dropdown [options]="employeeOptions" formControlName="employeeId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" appendTo="body"></p-dropdown>
         </label>
         <label>
             Client
-            <p-dropdown [options]="clientOptions" formControlName="clientId" optionLabel="label" optionValue="value" [showClear]="true" appendTo="body"></p-dropdown>
+            <p-dropdown [options]="clientOptions" formControlName="clientId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" [showClear]="true" appendTo="body"></p-dropdown>
         </label>
         <label>
             Article principal
-            <p-dropdown [options]="articleOptions" formControlName="articleId" optionLabel="label" optionValue="value" appendTo="body"></p-dropdown>
+            <p-dropdown [options]="articleOptions" formControlName="articleId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" appendTo="body"></p-dropdown>
         </label>
         <label>
             Debut
@@ -491,7 +495,7 @@
         </div>
         <div formArrayName="materials">
             <div class="subform-row" *ngFor="let row of materialsArray.controls; let i = index" [formGroupName]="i">
-                <p-dropdown [options]="materialOptions" formControlName="materialId" optionLabel="label" optionValue="value" placeholder="Materiel" appendTo="body"></p-dropdown>
+                <p-dropdown [options]="materialOptions" formControlName="materialId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" placeholder="Materiel" appendTo="body"></p-dropdown>
                 <p-inputNumber formControlName="meterStart" placeholder="Compteur debut" [minFractionDigits]="0" [maxFractionDigits]="2"></p-inputNumber>
                 <p-inputNumber formControlName="meterEnd" placeholder="Compteur fin" [minFractionDigits]="0" [maxFractionDigits]="2"></p-inputNumber>
                 <button pButton icon="pi pi-trash" class="p-button-text p-button-danger" (click)="removeMaterialRow(i)"></button>
@@ -506,7 +510,7 @@
         </div>
         <div formArrayName="quantities">
             <div class="subform-row" *ngFor="let row of quantitiesArray.controls; let i = index" [formGroupName]="i">
-                <p-dropdown [options]="tariffOptions" formControlName="tariffId" optionLabel="label" optionValue="value" placeholder="Tarif" appendTo="body"></p-dropdown>
+                <p-dropdown [options]="tariffOptions" formControlName="tariffId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" placeholder="Tarif" appendTo="body"></p-dropdown>
                 <p-inputNumber formControlName="quantity" placeholder="Quantite" [min]="0" [minFractionDigits]="0" [maxFractionDigits]="3"></p-inputNumber>
                 <button pButton icon="pi pi-trash" class="p-button-text p-button-danger" (click)="removeQuantityRow(i)"></button>
             </div>
@@ -520,9 +524,9 @@
         </div>
         <div formArrayName="consumables">
             <div class="subform-row consumable" *ngFor="let row of consumablesArray.controls; let i = index" [formGroupName]="i">
-                <p-dropdown [options]="articleOptions" formControlName="articleId" optionLabel="label" optionValue="value" placeholder="Article" appendTo="body"></p-dropdown>
-                <p-dropdown [options]="materialOptions" formControlName="materialId" optionLabel="label" optionValue="value" [showClear]="true" placeholder="Materiel" appendTo="body"></p-dropdown>
-                <p-dropdown [options]="tariffOptions" formControlName="tariffId" optionLabel="label" optionValue="value" [showClear]="true" placeholder="Tarif" appendTo="body"></p-dropdown>
+                <p-dropdown [options]="articleOptions" formControlName="articleId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" placeholder="Article" appendTo="body"></p-dropdown>
+                <p-dropdown [options]="materialOptions" formControlName="materialId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" [showClear]="true" placeholder="Materiel" appendTo="body"></p-dropdown>
+                <p-dropdown [options]="tariffOptions" formControlName="tariffId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" [showClear]="true" placeholder="Tarif" appendTo="body"></p-dropdown>
                 <p-inputNumber formControlName="quantity" placeholder="Quantite" [min]="0" [minFractionDigits]="0" [maxFractionDigits]="3"></p-inputNumber>
                 <button pButton icon="pi pi-trash" class="p-button-text p-button-danger" (click)="removeConsumableRow(i)"></button>
             </div>
@@ -576,7 +580,7 @@
         <div class="form-grid admin-form" *ngIf="adminType === 'articles'">
             <label>Code<input pInputText [formControl]="adminControl('code')"></label>
             <label>Nom<input pInputText [formControl]="adminControl('name')"></label>
-            <label>Type<p-dropdown [options]="articleTypeOptions" [formControl]="adminControl('type')" optionLabel="label" optionValue="value" appendTo="body"></p-dropdown></label>
+            <label>Type<p-dropdown [options]="articleTypeOptions" [formControl]="adminControl('type')" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" appendTo="body"></p-dropdown></label>
             <label class="switch-row">Actif<p-inputSwitch [formControl]="adminControl('isActive')"></p-inputSwitch></label>
         </div>
 
@@ -592,9 +596,9 @@
         </div>
 
         <div class="form-grid admin-form" *ngIf="adminType === 'tariffs'">
-            <label>Article<p-dropdown [options]="articleOptions" [formControl]="adminControl('articleId')" optionLabel="label" optionValue="value" appendTo="body"></p-dropdown></label>
-            <label>Unite<p-dropdown [options]="unitOptions" [formControl]="adminControl('unitId')" optionLabel="label" optionValue="value" appendTo="body"></p-dropdown></label>
-            <label>Categorie<p-dropdown [options]="categoryOptions" [formControl]="adminControl('categoryId')" optionLabel="label" optionValue="value" [showClear]="true" appendTo="body"></p-dropdown></label>
+            <label>Article<p-dropdown [options]="articleOptions" [formControl]="adminControl('articleId')" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" appendTo="body"></p-dropdown></label>
+            <label>Unite<p-dropdown [options]="unitOptions" [formControl]="adminControl('unitId')" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" appendTo="body"></p-dropdown></label>
+            <label>Categorie<p-dropdown [options]="categoryOptions" [formControl]="adminControl('categoryId')" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" [showClear]="true" appendTo="body"></p-dropdown></label>
             <label>Libelle<input pInputText [formControl]="adminControl('label')"></label>
             <label>Prix unitaire<p-inputNumber [formControl]="adminControl('unitPrice')" mode="currency" currency="EUR" locale="fr-FR"></p-inputNumber></label>
             <label>Valide depuis<input pInputText type="date" [formControl]="adminControl('validFrom')"></label>
