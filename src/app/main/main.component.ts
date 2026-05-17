@@ -1,5 +1,7 @@
-import { Component, Input, OnInit } from '@angular/core';
-import { forkJoin } from 'rxjs';
+import { Component, Input, OnDestroy, OnInit } from '@angular/core';
+import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import { forkJoin, Observable, Subject, of } from 'rxjs';
+import { finalize, take, takeUntil } from 'rxjs/operators';
 import { MessageService } from 'primeng/api';
 import { AuthService, User } from '../data/auth.service';
 import { EtaPlanningService } from '../data/eta-planning.service';
@@ -31,14 +33,19 @@ interface SelectOption {
   templateUrl: './main.component.html',
   styleUrls: ['./main.component.scss'],
 })
-export class MainComponent implements OnInit {
+export class MainComponent implements OnInit, OnDestroy {
   @Input() user!: User;
 
   public view: ViewName = 'dashboard';
   public loading = false;
   public referencesLoading = false;
   public currentEta: Eta | null = null;
-  public selectedEtaId: string | null = null;
+
+  public readonly selectedEtaControl = new FormControl<string | null>(null);
+  public filtersForm: FormGroup;
+  public statsFiltersForm: FormGroup;
+  public entryForm: FormGroup;
+  public adminForm: FormGroup;
 
   public clients: Client[] = [];
   public employees: Employee[] = [];
@@ -54,28 +61,12 @@ export class MainComponent implements OnInit {
 
   public entryDialog = false;
   public selectedEntry: TimeEntry | null = null;
-  public entryForm: any = this.emptyEntryForm();
 
   public adminDialog = false;
   public adminType: AdminType = 'clients';
-  public adminForm: any = {};
   public adminEdit: any = null;
 
-  public filters: any = {
-    start: null,
-    end: null,
-    clientIds: [],
-    employeeIds: [],
-    materialIds: [],
-    articleIds: [],
-    validated: 'all',
-  };
-
-  public statsFilters: any = {
-    start: null,
-    end: null,
-    employeeIds: [],
-  };
+  private readonly destroy$ = new Subject<void>();
 
   public readonly navItems: Array<{ view: ViewName; label: string; icon: string; admin?: boolean; validate?: boolean }> = [
     { view: 'dashboard', label: 'Accueil', icon: 'pi pi-home' },
@@ -112,24 +103,45 @@ export class MainComponent implements OnInit {
   ];
 
   constructor(
-    private readonly etaPlanning: EtaPlanningService,
-    private readonly messages: MessageService,
-    public readonly auth: AuthService,
-  ) {}
+      private readonly etaPlanning: EtaPlanningService,
+      private readonly messages: MessageService,
+      public readonly auth: AuthService,
+      private readonly fb: FormBuilder,
+  ) {
+    this.filtersForm = this.createFiltersForm();
+    this.statsFiltersForm = this.createStatsFiltersForm();
+    this.entryForm = this.createEntryForm();
+    this.adminForm = this.createAdminForm();
+  }
 
   ngOnInit(): void {
-    this.selectedEtaId = this.auth.currentEtaId || this.user.activeEtaId;
+    const etaId = this.auth.currentEtaId || this.user.activeEtaId || null;
+    this.selectedEtaControl.setValue(etaId, { emitEvent: false });
+
+    if (etaId && etaId !== this.auth.currentEtaId) {
+      this.auth.selectEta(etaId, false);
+    }
+
     this.resetPeriods();
     this.refreshAll();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   refreshAll(): void {
     this.loadReferences();
   }
 
-  changeEta(etaId: string): void {
+  changeEta(etaId: string | null): void {
+    if (!etaId || etaId === this.auth.currentEtaId) {
+      return;
+    }
+
     this.auth.selectEta(etaId, false);
-    this.selectedEtaId = etaId;
+    this.selectedEtaControl.setValue(etaId, { emitEvent: false });
     this.selectedEntries = [];
     this.refreshAll();
   }
@@ -146,81 +158,102 @@ export class MainComponent implements OnInit {
 
   loadReferences(): void {
     this.referencesLoading = true;
+
     forkJoin({
-      eta: this.etaPlanning.currentEta(),
-      clients: this.etaPlanning.listClients(),
-      employees: this.etaPlanning.listEmployees(),
-      materials: this.etaPlanning.listMaterials(),
-      articles: this.etaPlanning.listArticles(),
-      units: this.etaPlanning.listUnits(),
-      tariffCategories: this.etaPlanning.listTariffCategories(),
-      tariffs: this.etaPlanning.listTariffs(),
-    }).subscribe({
-      next: (res) => {
-        this.currentEta = res.eta;
-        this.clients = res.clients || [];
-        this.employees = res.employees || [];
-        this.materials = res.materials || [];
-        this.articles = res.articles || [];
-        this.units = res.units || [];
-        this.tariffCategories = res.tariffCategories || [];
-        this.tariffs = res.tariffs || [];
-        this.referencesLoading = false;
-        this.loadEntries();
-        this.loadStats();
-      },
-      error: (err) => {
-        this.referencesLoading = false;
-        this.toastError(err);
-      },
-    });
+      eta: this.asObservable(this.etaPlanning.currentEta(), null),
+      clients: this.asObservable(this.etaPlanning.listClients(), []),
+      employees: this.asObservable(this.etaPlanning.listEmployees(), []),
+      materials: this.asObservable(this.etaPlanning.listMaterials(), []),
+      articles: this.asObservable(this.etaPlanning.listArticles(), []),
+      units: this.asObservable(this.etaPlanning.listUnits(), []),
+      tariffCategories: this.asObservable(this.etaPlanning.listTariffCategories(), []),
+      tariffs: this.asObservable(this.etaPlanning.listTariffs(), []),
+    })
+        .pipe(
+            take(1),
+            finalize(() => {
+              this.referencesLoading = false;
+            }),
+            takeUntil(this.destroy$),
+        )
+        .subscribe({
+          next: (res) => {
+            this.currentEta = res.eta;
+            this.clients = res.clients || [];
+            this.employees = res.employees || [];
+            this.materials = res.materials || [];
+            this.articles = res.articles || [];
+            this.units = res.units || [];
+            this.tariffCategories = res.tariffCategories || [];
+            this.tariffs = res.tariffs || [];
+
+            this.loadEntries();
+            this.loadStats();
+          },
+          error: (err) => this.toastError(err),
+        });
   }
 
   loadEntries(): void {
     this.loading = true;
-    this.etaPlanning.searchTimeEntries(this.buildSearchPayload()).subscribe({
-      next: (entries) => {
-        this.entries = entries || [];
-        this.loading = false;
-      },
-      error: (err) => {
-        this.loading = false;
-        this.toastError(err);
-      },
-    });
+
+    this.asObservable(this.etaPlanning.searchTimeEntries(this.buildSearchPayload()), [])
+        .pipe(
+            take(1),
+            finalize(() => {
+              this.loading = false;
+            }),
+            takeUntil(this.destroy$),
+        )
+        .subscribe({
+          next: (entries) => {
+            this.entries = entries || [];
+            this.selectedEntries = this.selectedEntries.filter((selected) =>
+                this.entries.some((entry) => entry.id === selected.id),
+            );
+          },
+          error: (err) => this.toastError(err),
+        });
   }
 
   loadStats(): void {
-    const start = this.dateToIso(this.statsFilters.start);
-    const end = this.dateToIso(this.statsFilters.end);
-    const employeeIds = this.statsFilters.employeeIds?.length ? this.statsFilters.employeeIds : undefined;
+    const { start, end, employeeIds } = this.statsFiltersForm.getRawValue();
+    const selectedEmployeeIds = employeeIds?.length ? employeeIds : undefined;
 
     forkJoin({
-      weeks: this.etaPlanning.statsByWeeks(start, end, employeeIds),
-      months: this.etaPlanning.statsByMonths(start, end, employeeIds),
-    }).subscribe({
-      next: (res) => {
-        this.weekStats = res.weeks || [];
-        this.monthStats = res.months || [];
-      },
-      error: (err) => this.toastError(err),
-    });
+      weeks: this.asObservable(this.etaPlanning.statsByWeeks(this.dateToIso(start), this.dateToIso(end), selectedEmployeeIds), []),
+      months: this.asObservable(this.etaPlanning.statsByMonths(this.dateToIso(start), this.dateToIso(end), selectedEmployeeIds), []),
+    })
+        .pipe(take(1), takeUntil(this.destroy$))
+        .subscribe({
+          next: (res) => {
+            this.weekStats = res.weeks || [];
+            this.monthStats = res.months || [];
+          },
+          error: (err) => this.toastError(err),
+        });
   }
 
   openEntryDialog(entry?: TimeEntry): void {
     this.selectedEntry = entry || null;
-    this.entryForm = entry ? this.entryToForm(entry) : this.emptyEntryForm();
+    this.resetEntryForm(entry ? this.entryToFormValue(entry) : undefined);
     this.applyEntryDefaults();
     this.entryDialog = true;
   }
 
   saveEntry(): void {
+    if (this.entryForm.invalid) {
+      this.entryForm.markAllAsTouched();
+      this.toast('warn', 'Certains champs obligatoires sont manquants');
+      return;
+    }
+
     const payload = this.buildEntryPayload();
     const request = this.selectedEntry
-      ? this.etaPlanning.updateTimeEntry(this.selectedEntry.id, payload)
-      : this.etaPlanning.createTimeEntry(payload);
+        ? this.etaPlanning.updateTimeEntry(this.selectedEntry.id, payload)
+        : this.etaPlanning.createTimeEntry(payload);
 
-    request.subscribe({
+    this.asObservable(request, null).pipe(take(1), takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.entryDialog = false;
         this.selectedEntry = null;
@@ -233,15 +266,17 @@ export class MainComponent implements OnInit {
   }
 
   deleteEntry(entry: TimeEntry): void {
-    this.etaPlanning.deleteTimeEntry(entry.id).subscribe({
-      next: () => {
-        this.selectedEntries = this.selectedEntries.filter((item) => item.id !== entry.id);
-        this.loadEntries();
-        this.loadStats();
-        this.toast('success', 'Saisie supprimee');
-      },
-      error: (err) => this.toastError(err),
-    });
+    this.asObservable(this.etaPlanning.deleteTimeEntry(entry.id), null)
+        .pipe(take(1), takeUntil(this.destroy$))
+        .subscribe({
+          next: () => {
+            this.selectedEntries = this.selectedEntries.filter((item) => item.id !== entry.id);
+            this.loadEntries();
+            this.loadStats();
+            this.toast('success', 'Saisie supprimee');
+          },
+          error: (err) => this.toastError(err),
+        });
   }
 
   validateSelected(): void {
@@ -251,63 +286,73 @@ export class MainComponent implements OnInit {
       return;
     }
 
-    this.etaPlanning.validateTimeEntries(ids).subscribe({
-      next: (res) => {
-        this.toast('success', `${res.validated} saisie(s) validee(s)`);
-        this.selectedEntries = [];
-        this.loadEntries();
-        this.loadStats();
-      },
-      error: (err) => this.toastError(err),
-    });
+    this.asObservable(this.etaPlanning.validateTimeEntries(ids), { validated: 0 })
+        .pipe(take(1), takeUntil(this.destroy$))
+        .subscribe({
+          next: (res) => {
+            this.toast('success', `${res.validated} saisie(s) validee(s)`);
+            this.selectedEntries = [];
+            this.loadEntries();
+            this.loadStats();
+          },
+          error: (err) => this.toastError(err),
+        });
   }
 
   addMaterialRow(): void {
-    this.entryForm.materials.push({ materialId: null, meterStart: null, meterEnd: null });
+    this.materialsArray.push(this.createMaterialFormGroup());
   }
 
   removeMaterialRow(index: number): void {
-    this.entryForm.materials.splice(index, 1);
+    this.materialsArray.removeAt(index);
   }
 
   addQuantityRow(): void {
-    this.entryForm.quantities.push({ tariffId: null, quantity: 1 });
+    this.quantitiesArray.push(this.createQuantityFormGroup());
   }
 
   removeQuantityRow(index: number): void {
-    this.entryForm.quantities.splice(index, 1);
+    this.quantitiesArray.removeAt(index);
   }
 
   addConsumableRow(): void {
     const consumableArticle = this.articles.find((article) => article.type === 'consumable' && article.isActive);
-    this.entryForm.consumables.push({
-      materialId: null,
-      articleId: consumableArticle?.id || null,
-      tariffId: null,
-      quantity: 1,
-      meterStart: null,
-      meterEnd: null,
-    });
+    this.consumablesArray.push(
+        this.createConsumableFormGroup({
+          materialId: null,
+          articleId: consumableArticle?.id || null,
+          tariffId: null,
+          quantity: 1,
+          meterStart: null,
+          meterEnd: null,
+        }),
+    );
   }
 
   removeConsumableRow(index: number): void {
-    this.entryForm.consumables.splice(index, 1);
+    this.consumablesArray.removeAt(index);
   }
 
   openAdminDialog(type: AdminType, row?: any): void {
     this.adminType = type;
     this.adminEdit = row || null;
-    this.adminForm = row ? this.adminToForm(type, row) : this.emptyAdminForm(type);
+    this.resetAdminForm(type, row ? this.adminToFormValue(type, row) : undefined);
     this.adminDialog = true;
   }
 
   saveAdmin(): void {
+    if (this.adminForm.invalid) {
+      this.adminForm.markAllAsTouched();
+      this.toast('warn', 'Certains champs obligatoires sont manquants');
+      return;
+    }
+
     const body = this.buildAdminPayload();
     const request = this.adminEdit
-      ? this.updateAdminRequest(this.adminType, this.adminEdit.id, body)
-      : this.createAdminRequest(this.adminType, body);
+        ? this.updateAdminRequest(this.adminType, this.adminEdit.id, body)
+        : this.createAdminRequest(this.adminType, body);
 
-    request.subscribe({
+    this.asObservable(request, null).pipe(take(1), takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.adminDialog = false;
         this.loadReferences();
@@ -319,13 +364,15 @@ export class MainComponent implements OnInit {
 
   toggleStaticRow(type: AdminType, row: any): void {
     const body = { isActive: !row.isActive };
-    this.updateAdminRequest(type, row.id, body).subscribe({
-      next: () => {
-        this.loadReferences();
-        this.toast('success', row.isActive ? 'Element desactive' : 'Element reactive');
-      },
-      error: (err: any) => this.toastError(err),
-    });
+    this.asObservable(this.updateAdminRequest(type, row.id, body), null)
+        .pipe(take(1), takeUntil(this.destroy$))
+        .subscribe({
+          next: () => {
+            this.loadReferences();
+            this.toast('success', row.isActive ? 'Element desactive' : 'Element reactive');
+          },
+          error: (err: any) => this.toastError(err),
+        });
   }
 
   get etaOptions(): SelectOption[] {
@@ -384,6 +431,26 @@ export class MainComponent implements OnInit {
     }));
   }
 
+  get materialsArray(): FormArray {
+    return this.entryForm.get('materials') as FormArray;
+  }
+
+  get quantitiesArray(): FormArray {
+    return this.entryForm.get('quantities') as FormArray;
+  }
+
+  get consumablesArray(): FormArray {
+    return this.entryForm.get('consumables') as FormArray;
+  }
+
+  adminControl(name: string): FormControl {
+    const control = this.adminForm.get(name);
+    if (!control) {
+      throw new Error(`Admin form control not found: ${name}`);
+    }
+    return control as FormControl;
+  }
+
   get unvalidatedEntries(): TimeEntry[] {
     return this.entries.filter((entry) => !entry.validatedAt);
   }
@@ -398,7 +465,7 @@ export class MainComponent implements OnInit {
 
   get usedMaterialsCount(): number {
     return new Set(
-      this.entries.flatMap((entry) => (entry.materials || []).map((item) => item.materialId)),
+        this.entries.flatMap((entry) => (entry.materials || []).map((item) => item.materialId)),
     ).size;
   }
 
@@ -435,34 +502,137 @@ export class MainComponent implements OnInit {
     return entry.validatedAt ? 'Validee' : 'A valider';
   }
 
+  private createFiltersForm(): FormGroup {
+    return this.fb.group({
+      start: [null],
+      end: [null],
+      clientIds: [[]],
+      employeeIds: [[]],
+      materialIds: [[]],
+      articleIds: [[]],
+      validated: ['all'],
+    });
+  }
+
+  private createStatsFiltersForm(): FormGroup {
+    return this.fb.group({
+      start: [null],
+      end: [null],
+      employeeIds: [[]],
+    });
+  }
+
+  private createEntryForm(value?: any): FormGroup {
+    const defaults = value || this.emptyEntryFormValue();
+
+    return this.fb.group({
+      clientId: [defaults.clientId],
+      employeeId: [defaults.employeeId, Validators.required],
+      articleId: [defaults.articleId, Validators.required],
+      startAt: [defaults.startAt, Validators.required],
+      endAt: [defaults.endAt, Validators.required],
+      durationMinutes: [defaults.durationMinutes],
+      employeeMinutes: [defaults.employeeMinutes],
+      comment: [defaults.comment],
+      personalKm: [defaults.personalKm],
+      personalAmount: [defaults.personalAmount],
+      halfDay: [defaults.halfDay],
+      materials: this.fb.array((defaults.materials || []).map((row: any) => this.createMaterialFormGroup(row))),
+      quantities: this.fb.array((defaults.quantities || []).map((row: any) => this.createQuantityFormGroup(row))),
+      consumables: this.fb.array((defaults.consumables || []).map((row: any) => this.createConsumableFormGroup(row))),
+    });
+  }
+
+  private resetEntryForm(value?: any): void {
+    const defaults = value || this.emptyEntryFormValue();
+
+    this.entryForm.reset(
+        {
+          clientId: defaults.clientId,
+          employeeId: defaults.employeeId,
+          articleId: defaults.articleId,
+          startAt: defaults.startAt,
+          endAt: defaults.endAt,
+          durationMinutes: defaults.durationMinutes,
+          employeeMinutes: defaults.employeeMinutes,
+          comment: defaults.comment,
+          personalKm: defaults.personalKm,
+          personalAmount: defaults.personalAmount,
+          halfDay: defaults.halfDay,
+        },
+        { emitEvent: false },
+    );
+
+    this.entryForm.setControl(
+        'materials',
+        this.fb.array((defaults.materials || []).map((row: any) => this.createMaterialFormGroup(row))),
+    );
+    this.entryForm.setControl(
+        'quantities',
+        this.fb.array((defaults.quantities || []).map((row: any) => this.createQuantityFormGroup(row))),
+    );
+    this.entryForm.setControl(
+        'consumables',
+        this.fb.array((defaults.consumables || []).map((row: any) => this.createConsumableFormGroup(row))),
+    );
+
+    this.entryForm.markAsPristine();
+    this.entryForm.markAsUntouched();
+  }
+
+  private createMaterialFormGroup(value?: any): FormGroup {
+    return this.fb.group({
+      materialId: [value?.materialId || null],
+      meterStart: [value?.meterStart ?? null],
+      meterEnd: [value?.meterEnd ?? null],
+    });
+  }
+
+  private createQuantityFormGroup(value?: any): FormGroup {
+    return this.fb.group({
+      tariffId: [value?.tariffId || null],
+      quantity: [value?.quantity ?? 1],
+    });
+  }
+
+  private createConsumableFormGroup(value?: any): FormGroup {
+    return this.fb.group({
+      materialId: [value?.materialId || null],
+      articleId: [value?.articleId || null],
+      tariffId: [value?.tariffId || null],
+      quantity: [value?.quantity ?? 1],
+      meterStart: [value?.meterStart ?? null],
+      meterEnd: [value?.meterEnd ?? null],
+    });
+  }
+
   private resetPeriods(): void {
     const now = new Date();
     const start = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
     const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
 
-    this.filters.start = start;
-    this.filters.end = end;
-    this.statsFilters.start = start;
-    this.statsFilters.end = end;
+    this.filtersForm.patchValue({ start, end });
+    this.statsFiltersForm.patchValue({ start, end });
   }
 
   private buildSearchPayload(): any {
+    const filters = this.filtersForm.getRawValue();
     const payload: any = {
-      start: this.dateToIso(this.filters.start),
-      end: this.dateToIso(this.filters.end),
+      start: this.dateToIso(filters.start),
+      end: this.dateToIso(filters.end),
     };
 
-    if (this.filters.clientIds?.length) payload.clientIds = this.filters.clientIds;
-    if (this.filters.employeeIds?.length) payload.employeeIds = this.filters.employeeIds;
-    if (this.filters.materialIds?.length) payload.materialIds = this.filters.materialIds;
-    if (this.filters.articleIds?.length) payload.articleIds = this.filters.articleIds;
-    if (this.filters.validated === 'validated') payload.isValidated = true;
-    if (this.filters.validated === 'draft') payload.isValidated = false;
+    if (filters.clientIds?.length) payload.clientIds = filters.clientIds;
+    if (filters.employeeIds?.length) payload.employeeIds = filters.employeeIds;
+    if (filters.materialIds?.length) payload.materialIds = filters.materialIds;
+    if (filters.articleIds?.length) payload.articleIds = filters.articleIds;
+    if (filters.validated === 'validated') payload.isValidated = true;
+    if (filters.validated === 'draft') payload.isValidated = false;
 
     return payload;
   }
 
-  private emptyEntryForm(): any {
+  private emptyEntryFormValue(): any {
     const startAt = new Date();
     startAt.setMinutes(0, 0, 0);
     const endAt = new Date(startAt.getTime() + 60 * 60 * 1000);
@@ -486,18 +656,23 @@ export class MainComponent implements OnInit {
   }
 
   private applyEntryDefaults(): void {
-    if (!this.entryForm.employeeId) {
-      this.entryForm.employeeId = this.employees.find((employee) => employee.isActive)?.id || null;
+    const employeeId = this.entryForm.get('employeeId');
+    const articleId = this.entryForm.get('articleId');
+
+    if (!employeeId?.value) {
+      employeeId?.setValue(this.employees.find((employee) => employee.isActive)?.id || null);
     }
-    if (!this.entryForm.articleId) {
-      this.entryForm.articleId =
-        this.articles.find((article) => article.isActive && article.type === 'billable')?.id ||
-        this.articles.find((article) => article.isActive)?.id ||
-        null;
+
+    if (!articleId?.value) {
+      articleId?.setValue(
+          this.articles.find((article) => article.isActive && article.type === 'billable')?.id ||
+          this.articles.find((article) => article.isActive)?.id ||
+          null,
+      );
     }
   }
 
-  private entryToForm(entry: TimeEntry): any {
+  private entryToFormValue(entry: TimeEntry): any {
     return {
       clientId: entry.clientId,
       employeeId: entry.employeeId,
@@ -531,45 +706,154 @@ export class MainComponent implements OnInit {
   }
 
   private buildEntryPayload(): any {
+    const form = this.entryForm.getRawValue();
+
     return this.cleanPayload({
-      clientId: this.entryForm.clientId,
-      employeeId: this.entryForm.employeeId,
-      articleId: this.entryForm.articleId,
-      startAt: this.dateToIso(this.entryForm.startAt),
-      endAt: this.dateToIso(this.entryForm.endAt),
-      durationMinutes: this.optionalNumber(this.entryForm.durationMinutes),
-      employeeMinutes: this.optionalNumber(this.entryForm.employeeMinutes),
-      comment: this.optionalText(this.entryForm.comment),
-      personalKm: Number(this.entryForm.personalKm || 0),
-      personalAmount: Number(this.entryForm.personalAmount || 0),
-      halfDay: Boolean(this.entryForm.halfDay),
-      materials: this.entryForm.materials
-        .filter((row: any) => row.materialId)
-        .map((row: any) => ({
-          materialId: row.materialId,
-          meterStart: this.optionalNumber(row.meterStart),
-          meterEnd: this.optionalNumber(row.meterEnd),
-        })),
-      quantities: this.entryForm.quantities
-        .filter((row: any) => row.tariffId && row.quantity !== null && row.quantity !== undefined)
-        .map((row: any) => ({
-          tariffId: row.tariffId,
-          quantity: Number(row.quantity),
-        })),
-      consumables: this.entryForm.consumables
-        .filter((row: any) => row.articleId && row.quantity !== null && row.quantity !== undefined)
-        .map((row: any) => ({
-          materialId: row.materialId || null,
-          articleId: row.articleId,
-          tariffId: row.tariffId || null,
-          quantity: Number(row.quantity),
-          meterStart: this.optionalNumber(row.meterStart),
-          meterEnd: this.optionalNumber(row.meterEnd),
-        })),
+      clientId: form.clientId || null,
+      employeeId: form.employeeId,
+      articleId: form.articleId,
+      startAt: this.dateToIso(form.startAt),
+      endAt: this.dateToIso(form.endAt),
+      durationMinutes: this.optionalNumber(form.durationMinutes),
+      employeeMinutes: this.optionalNumber(form.employeeMinutes),
+      comment: this.optionalText(form.comment),
+      personalKm: Number(form.personalKm || 0),
+      personalAmount: Number(form.personalAmount || 0),
+      halfDay: Boolean(form.halfDay),
+      materials: (form.materials || [])
+          .filter((row: any) => row.materialId)
+          .map((row: any) => ({
+            materialId: row.materialId,
+            meterStart: this.optionalNumber(row.meterStart),
+            meterEnd: this.optionalNumber(row.meterEnd),
+          })),
+      quantities: (form.quantities || [])
+          .filter((row: any) => row.tariffId && row.quantity !== null && row.quantity !== undefined)
+          .map((row: any) => ({
+            tariffId: row.tariffId,
+            quantity: Number(row.quantity),
+          })),
+      consumables: (form.consumables || [])
+          .filter((row: any) => row.articleId && row.quantity !== null && row.quantity !== undefined)
+          .map((row: any) => ({
+            materialId: row.materialId || null,
+            articleId: row.articleId,
+            tariffId: row.tariffId || null,
+            quantity: Number(row.quantity),
+            meterStart: this.optionalNumber(row.meterStart),
+            meterEnd: this.optionalNumber(row.meterEnd),
+          })),
     });
   }
 
-  private emptyAdminForm(type: AdminType): any {
+  private createAdminForm(): FormGroup {
+    return this.fb.group({
+      userId: [''],
+      code: [''],
+      displayName: [''],
+      firstName: [''],
+      lastName: [''],
+      name: [''],
+      label: [''],
+      contactName: [''],
+      email: [''],
+      phone: [''],
+      notes: [''],
+      dailyMinutes: [420],
+      registrationNumber: [''],
+      analyticCode: [''],
+      type: ['billable'],
+      articleId: [null],
+      unitId: [null],
+      categoryId: [null],
+      unitPrice: [null],
+      validFrom: [''],
+      validTo: [''],
+      isActive: [true],
+    });
+  }
+
+  private resetAdminForm(type: AdminType, value?: any): void {
+    const form = value || this.emptyAdminFormValue(type);
+
+    this.adminForm.clearValidators();
+    Object.values(this.adminForm.controls).forEach((control) => {
+      control.clearValidators();
+      control.setErrors(null);
+    });
+
+    this.adminForm.reset(
+        {
+          userId: form.userId ?? '',
+          code: form.code ?? '',
+          displayName: form.displayName ?? '',
+          firstName: form.firstName ?? '',
+          lastName: form.lastName ?? '',
+          name: form.name ?? '',
+          label: form.label ?? '',
+          contactName: form.contactName ?? '',
+          email: form.email ?? '',
+          phone: form.phone ?? '',
+          notes: form.notes ?? '',
+          dailyMinutes: form.dailyMinutes ?? 420,
+          registrationNumber: form.registrationNumber ?? '',
+          analyticCode: form.analyticCode ?? '',
+          type: form.type ?? 'billable',
+          articleId: form.articleId ?? null,
+          unitId: form.unitId ?? null,
+          categoryId: form.categoryId ?? null,
+          unitPrice: form.unitPrice ?? null,
+          validFrom: form.validFrom ?? '',
+          validTo: form.validTo ?? '',
+          isActive: form.isActive ?? true,
+        },
+        { emitEvent: false },
+    );
+
+    const validatorsByType: Record<AdminType, Record<string, any[]>> = {
+      clients: {
+        displayName: [Validators.required],
+      },
+      employees: {
+        firstName: [Validators.required],
+        lastName: [Validators.required],
+        dailyMinutes: [Validators.required, Validators.min(1), Validators.max(1440)],
+      },
+      materials: {
+        name: [Validators.required],
+      },
+      articles: {
+        code: [Validators.required],
+        name: [Validators.required],
+        type: [Validators.required],
+      },
+      units: {
+        code: [Validators.required],
+        label: [Validators.required],
+      },
+      tariffCategories: {
+        name: [Validators.required],
+      },
+      tariffs: {
+        articleId: [Validators.required],
+        unitId: [Validators.required],
+        label: [Validators.required],
+        unitPrice: [Validators.required],
+      },
+    };
+
+    Object.entries(validatorsByType[type]).forEach(([controlName, validators]) => {
+      const control = this.adminForm.get(controlName);
+      control?.setValidators(validators);
+      control?.updateValueAndValidity({ emitEvent: false });
+    });
+
+    this.adminForm.updateValueAndValidity({ emitEvent: false });
+    this.adminForm.markAsPristine();
+    this.adminForm.markAsUntouched();
+  }
+
+  private emptyAdminFormValue(type: AdminType): any {
     const defaults: Record<AdminType, any> = {
       clients: { code: '', displayName: '', contactName: '', email: '', phone: '', notes: '', isActive: true },
       employees: { userId: '', code: '', firstName: '', lastName: '', email: '', phone: '', dailyMinutes: 420, isActive: true },
@@ -592,9 +876,12 @@ export class MainComponent implements OnInit {
     return { ...defaults[type] };
   }
 
-  private adminToForm(type: AdminType, row: any): any {
+  private adminToFormValue(type: AdminType, row: any): any {
     const form = { ...row };
     if (type === 'tariffs') {
+      form.articleId = row.articleId || row.article?.id || null;
+      form.unitId = row.unitId || row.unit?.id || null;
+      form.categoryId = row.categoryId || row.category?.id || null;
       form.validFrom = row.validFrom || '';
       form.validTo = row.validTo || '';
     }
@@ -602,7 +889,7 @@ export class MainComponent implements OnInit {
   }
 
   private buildAdminPayload(): any {
-    const form = this.adminForm;
+    const form = this.adminForm.getRawValue();
     const byType: Record<AdminType, any> = {
       clients: {
         code: this.optionalText(form.code),
@@ -660,8 +947,8 @@ export class MainComponent implements OnInit {
     return this.cleanPayload(byType[this.adminType]);
   }
 
-  private createAdminRequest(type: AdminType, body: any): any {
-    const requests: Record<AdminType, () => any> = {
+  private createAdminRequest(type: AdminType, body: any): Observable<any> {
+    const requests: Record<AdminType, () => Observable<any>> = {
       clients: () => this.etaPlanning.createClient(body),
       employees: () => this.etaPlanning.createEmployee(body),
       materials: () => this.etaPlanning.createMaterial(body),
@@ -674,8 +961,8 @@ export class MainComponent implements OnInit {
     return requests[type]();
   }
 
-  private updateAdminRequest(type: AdminType, id: string, body: any): any {
-    const requests: Record<AdminType, () => any> = {
+  private updateAdminRequest(type: AdminType, id: string, body: any): Observable<any> {
+    const requests: Record<AdminType, () => Observable<any>> = {
       clients: () => this.etaPlanning.updateClient(id, body),
       employees: () => this.etaPlanning.updateEmployee(id, body),
       materials: () => this.etaPlanning.updateMaterial(id, body),
@@ -686,6 +973,10 @@ export class MainComponent implements OnInit {
     };
 
     return requests[type]();
+  }
+
+  private asObservable<T>(source: Observable<T> | null | undefined, fallback: any): Observable<T> {
+    return source || of(fallback as T);
   }
 
   private optionalText(value: any): string | null {
