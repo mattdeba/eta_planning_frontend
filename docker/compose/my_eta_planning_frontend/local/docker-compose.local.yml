@@ -1,0 +1,24 @@
+version: '3.8'
+
+services:
+  my_eta_planning_frontend-local:
+    build:
+      context: ../../../..
+      dockerfile: Dockerfile
+      args:
+        CONFIG_ENV: local
+    image: my_eta_planning_frontend-local:latest
+    container_name: my_eta_planning_frontend-local
+    environment:
+      NODE_ENV: local
+      API_TARGET_URL: http://api:3000
+    networks:
+      - backend-local
+    ports:
+      - '8099:8080'
+    restart: unless-stopped
+
+networks:
+  backend-local:
+    external: true
+    name: my_eta_planning_backend_default

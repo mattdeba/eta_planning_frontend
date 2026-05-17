@@ -82,6 +82,20 @@
               "extractLicenses": false,
               "sourceMap": true,
               "namedChunks": true
+            },
+            "local": {
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.local.ts"
+                }
+              ],
+              "buildOptimizer": false,
+              "optimization": false,
+              "vendorChunk": true,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "namedChunks": true
             }
           },
           "defaultConfiguration": "development"
@@ -97,6 +111,9 @@
             },
             "development": {
               "browserTarget": "my-eta-planning-frontend:build:development"
+            },
+            "local": {
+              "browserTarget": "my-eta-planning-frontend:build:local"
             }
           },
           "defaultConfiguration": "development"
