@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  my_eta_planning_frontend-rct:
+    image: docker-repository.mycuma.fr/fncuma-api/my_eta_planning_frontend-rct:latest
+    container_name: my_eta_planning_frontend-rct
+    environment:
+      - NODE_ENV=preprod
+      - API_TARGET_URL=http://my_eta_planning_backend-rct:3000
+    networks:
+      - frontend-rct
+    ports:
+      - '8099:8080'
+    restart: unless-stopped
+
+networks:
+  frontend-rct:
+    external: true

@@ -1,0 +1,20 @@
+<main class="login-page">
+  <section class="login-panel">
+    <div>
+      <h1>My ETA Planning</h1>
+      <p>Connexion a l'espace ETA</p>
+    </div>
+
+    <label>
+      Email
+      <input pInputText [(ngModel)]="email" autocomplete="email">
+    </label>
+
+    <label>
+      Mot de passe
+      <p-password [(ngModel)]="password" [feedback]="false" [toggleMask]="true" autocomplete="current-password"></p-password>
+    </label>
+
+    <button pButton type="button" [loading]="loading" icon="pi pi-sign-in" label="Se connecter" (click)="submit()"></button>
+  </section>
+</main>

@@ -1,0 +1,8 @@
+<p-toast></p-toast>
+
+<div *ngIf="loading" class="app-loading">
+  <i class="pi pi-spin pi-spinner"></i>
+</div>
+
+<app-login *ngIf="!loading && !user"></app-login>
+<app-main *ngIf="!loading && user" [user]="user"></app-main>

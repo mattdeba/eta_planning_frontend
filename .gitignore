@@ -1,0 +1,56 @@
+# Dependencies
+/node_modules/
+
+# Build outputs
+/dist/
+/build/
+/out/
+/out-tsc/
+/bazel-out/
+*.tsbuildinfo
+
+# Angular cache
+/.angular/cache/
+/.angular/localize-cache/
+
+# Test and coverage output
+/coverage/
+/.nyc_output/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Runtime and cache
+/.cache/
+/.tmp/
+/tmp/
+/.sass-cache/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+!.env.sample
+*.local
+
+# Editor files
+/.idea/
+/.vscode/*
+!/.vscode/settings.json
+!/.vscode/tasks.json
+!/.vscode/launch.json
+!/.vscode/extensions.json
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# OS files
+.DS_Store
+Thumbs.db

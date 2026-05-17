@@ -1,0 +1,39 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  background: #f6f8fb;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+}
+
+.p-button {
+  border-radius: 6px;
+}
+
+.p-dialog .p-dialog-header,
+.p-dialog .p-dialog-footer {
+  padding: 1rem 1.25rem;
+}
+
+.p-dialog .p-dialog-content {
+  padding: 0 1.25rem 1rem;
+}
+
+.p-datatable .p-datatable-thead > tr > th {
+  background: #f8fafc;
+  color: #334155;
+}
+
+.p-tag {
+  border-radius: 6px;
+}

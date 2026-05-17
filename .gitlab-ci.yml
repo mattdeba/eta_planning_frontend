@@ -1,0 +1,53 @@
+stages:
+  - build_preprod
+  - build_prod
+  - deploy_preprod
+  - deploy_prod
+
+build_preprod:
+  stage: build_preprod
+  image: docker
+  script:
+    - docker login -u ${DOCKER_REGISTRY_USER_LOGIN} -p ${DOCKER_REGISTRY_USER_PASSWORD} docker-repository.mycuma.fr
+    - docker build --build-arg CONFIG_ENV=preprod -t docker-repository.mycuma.fr/fncuma-api/my_eta_planning_frontend-rct:latest .
+    - docker push docker-repository.mycuma.fr/fncuma-api/my_eta_planning_frontend-rct:latest
+  when: manual
+  allow_failure: true
+
+build_prod:
+  stage: build_prod
+  image: docker
+  script:
+    - docker login -u ${DOCKER_REGISTRY_USER_LOGIN} -p ${DOCKER_REGISTRY_USER_PASSWORD} docker-repository.mycuma.fr
+    - docker build --build-arg CONFIG_ENV=production -t docker-repository.mycuma.fr/fncuma-api/my_eta_planning_frontend:latest .
+    - docker push docker-repository.mycuma.fr/fncuma-api/my_eta_planning_frontend:latest
+  when: manual
+  allow_failure: true
+
+deploy_preprod:
+  stage: deploy_preprod
+  image: docker
+  environment:
+    name: preprod
+  script:
+    - docker login -u ${DOCKER_REGISTRY_USER_LOGIN} -p ${DOCKER_REGISTRY_USER_PASSWORD} docker-repository.mycuma.fr
+    - docker context create preprod --description "Environnement preprod FnCuma" --docker host=tcp://${INTEGRATION_HOST}:2375
+    - docker context use preprod
+    - docker --context preprod compose -f docker/compose/my_eta_planning_frontend/rct/docker-compose.preprod.yml -p "my_eta_planning_frontend" pull
+    - docker --context preprod compose -f docker/compose/my_eta_planning_frontend/rct/docker-compose.preprod.yml -p "my_eta_planning_frontend" up --force-recreate --build -d
+  when: manual
+  allow_failure: true
+
+deploy_prod:
+  stage: deploy_prod
+  image: docker
+  environment:
+    name: prod
+  script:
+    - docker login -u ${DOCKER_REGISTRY_USER_LOGIN} -p ${DOCKER_REGISTRY_USER_PASSWORD} docker-repository.mycuma.fr
+    - docker context create prod --description "Environnement prod FnCuma" --docker host=tcp://${PRODUCTION_HOST}:2375
+    - docker context use prod
+    - docker --context prod compose -f docker/compose/my_eta_planning_frontend/prod/docker-compose.prod.yml -p "my_eta_planning_frontend" pull
+    - docker --context prod compose -f docker/compose/my_eta_planning_frontend/prod/docker-compose.prod.yml -p "my_eta_planning_frontend" up --force-recreate --build -d
+  when: manual
+  allow_failure: true
