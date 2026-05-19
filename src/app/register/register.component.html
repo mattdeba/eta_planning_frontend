@@ -1,0 +1,44 @@
+<section class="register-panel">
+  <button
+    pButton
+    type="button"
+    class="p-button-text back-button"
+    icon="pi pi-arrow-left"
+    label="Connexion"
+    (click)="backToLogin.emit()"
+  ></button>
+
+  <div>
+    <h1>Inscription</h1>
+    <p>Créer votre espace ETA administrateur</p>
+  </div>
+
+  <label>
+    Email administrateur
+    <input pInputText type="email" [(ngModel)]="email" autocomplete="email">
+  </label>
+
+  <label>
+    Nom de l'ETA
+    <input pInputText [(ngModel)]="etaName" autocomplete="organization">
+  </label>
+
+  <label>
+    Mot de passe
+    <p-password [(ngModel)]="password" [feedback]="true" [toggleMask]="true" autocomplete="new-password"></p-password>
+  </label>
+
+  <label>
+    Confirmer le mot de passe
+    <p-password [(ngModel)]="passwordConfirmation" [feedback]="false" [toggleMask]="true" autocomplete="new-password"></p-password>
+  </label>
+
+  <button
+    pButton
+    type="button"
+    [loading]="loading"
+    icon="pi pi-check"
+    label="Créer mon espace"
+    (click)="submit()"
+  ></button>
+</section>
