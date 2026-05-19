@@ -43,6 +43,38 @@ export interface Employee {
   updatedAt: string;
 }
 
+export type EtaUserRole = 'owner' | 'admin' | 'employee' | 'material_manager' | 'client_contact';
+
+export interface EtaUserAccount {
+  id: string;
+  etaId: string;
+  userId: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  role: EtaUserRole;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  employee: Employee | null;
+}
+
+export interface CreateEtaUserAccount {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  employeeId?: string;
+}
+
+export interface UpdateEtaUserAccount {
+  firstName?: string | null;
+  lastName?: string | null;
+  role?: 'admin' | 'employee';
+  isActive?: boolean;
+  employeeId?: string | null;
+}
+
 export interface Material {
   id: string;
   etaId: string;

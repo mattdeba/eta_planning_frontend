@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from
 import { FormArray, FormGroup } from '@angular/forms';
 import { combineLatest, take } from 'rxjs';
 import { MessageService } from 'primeng/api';
+import { AuthService } from '../../../data/auth.service';
 import { TimeEntry } from '../../../data/eta-planning.models';
 import { ReferencesFacade } from '../../../data/facades/references.facade';
 import { TimeEntriesFacade } from '../../../data/facades/time-entries.facade';
@@ -32,6 +33,7 @@ export class TimeEntryDialogComponent implements OnChanges {
     private readonly stats: StatsFacade,
     private readonly entryFormFactory: TimeEntryFormFactory,
     private readonly messages: MessageService,
+    private readonly auth: AuthService,
   ) {}
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -123,9 +125,20 @@ export class TimeEntryDialogComponent implements OnChanges {
 
   private prepareForm(): void {
     this.entryFormFactory.reset(this.entryForm, this.entry ? this.entryFormFactory.toFormValue(this.entry) : undefined);
-    combineLatest([this.references.employees$, this.references.articles$])
+    combineLatest([this.references.employees$, this.references.articles$, this.auth.currentMembership$])
       .pipe(take(1))
-      .subscribe(([employees, articles]) => this.entryFormFactory.applyDefaults(this.entryForm, employees, articles));
+      .subscribe(([employees, articles, membership]) => {
+        this.entryFormFactory.applyDefaults(this.entryForm, employees, articles);
+        const employeeControl = this.entryForm.get('employeeId');
+
+        if (membership?.role === 'employee') {
+          const currentEmployee = employees.find((employee) => employee.userId === this.auth.user$.value?.id) || employees[0];
+          employeeControl?.setValue(currentEmployee?.id || null, { emitEvent: false });
+          employeeControl?.disable({ emitEvent: false });
+        } else {
+          employeeControl?.enable({ emitEvent: false });
+        }
+      });
   }
 
   private toast(severity: 'success' | 'info' | 'warn' | 'error', detail: string): void {

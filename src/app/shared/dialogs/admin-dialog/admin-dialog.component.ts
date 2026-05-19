@@ -4,7 +4,13 @@ import { combineLatest, take } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { ReferencesFacade } from '../../../data/facades/references.facade';
 import { AdminFormFactory } from '../../forms/admin-form.factory';
-import { ADMIN_TABS, ARTICLE_TYPE_OPTIONS, AdminType } from '../../planning.constants';
+import {
+  ADMIN_TABS,
+  ARTICLE_TYPE_OPTIONS,
+  AdminType,
+  ETA_USER_ROLE_OPTIONS,
+  USER_EMPLOYEE_MODE_OPTIONS,
+} from '../../planning.constants';
 import { markAllControlsDirty } from '../../utils/planning-utils';
 
 @Component({
@@ -19,9 +25,12 @@ export class AdminDialogComponent implements OnChanges {
   @Output() saved = new EventEmitter<void>();
 
   public readonly articleTypeOptions = ARTICLE_TYPE_OPTIONS;
+  public readonly etaUserRoleOptions = ETA_USER_ROLE_OPTIONS;
+  public readonly userEmployeeModeOptions = USER_EMPLOYEE_MODE_OPTIONS;
   public readonly articleOptions$ = this.references.articleOptions$;
   public readonly unitOptions$ = this.references.unitOptions$;
   public readonly categoryOptions$ = this.references.categoryOptions$;
+  public readonly employeeOptions$ = this.references.employeeOptions$;
   public readonly adminForm = this.adminFormFactory.create();
 
   constructor(
@@ -49,7 +58,17 @@ export class AdminDialogComponent implements OnChanges {
       return;
     }
 
-    const body = this.adminFormFactory.buildPayload(this.adminType, this.adminForm);
+    if (
+      this.adminType === 'users' &&
+      !this.adminEdit &&
+      this.adminControl('employeeMode').value === 'link' &&
+      !this.adminControl('employeeId').value
+    ) {
+      this.toast('warn', 'Selectionnez une fiche employe a lier');
+      return;
+    }
+
+    const body = this.adminFormFactory.buildPayload(this.adminType, this.adminForm, Boolean(this.adminEdit));
     this.references.saveStatic(this.adminType, this.adminEdit?.id || null, body).pipe(take(1)).subscribe({
       next: () => {
         this.close();

@@ -7,7 +7,7 @@ import { AuthService, User } from '../data/auth.service';
 import { ReferencesFacade } from '../data/facades/references.facade';
 import { StatsFacade } from '../data/facades/stats.facade';
 import { TimeEntriesFacade } from '../data/facades/time-entries.facade';
-import { NAV_ITEMS, SelectOption, VIEW_TITLES, ViewName } from '../shared/planning.constants';
+import { canAccessView, NAV_ITEMS, SelectOption, VIEW_TITLES, ViewName } from '../shared/planning.constants';
 import { currentMonthPeriod, dateToIso } from '../shared/utils/planning-utils';
 
 @Component({
@@ -20,11 +20,14 @@ export class MainComponent implements OnInit, OnDestroy {
   @Input() user!: User;
 
   public readonly selectedEtaControl = new FormControl<string | null>(null);
-  public readonly navItems = NAV_ITEMS;
   public readonly currentEta$ = this.references.currentEta$;
   public readonly currentMembership$ = this.auth.currentMembership$;
   public readonly canAdmin$ = this.auth.canAdmin$;
   public readonly canValidate$ = this.auth.canValidate$;
+  public readonly navItems$ = this.currentMembership$.pipe(
+    map((membership) => NAV_ITEMS.filter((item) => canAccessView(item.view, membership?.role))),
+    shareReplay(1),
+  );
   public readonly activeView$ = this.router.events.pipe(
     filter((event) => event instanceof NavigationEnd),
     startWith(null),
@@ -93,15 +96,17 @@ export class MainComponent implements OnInit, OnDestroy {
       start: dateToIso(period.start),
       end: dateToIso(period.end),
     });
-    this.stats.loadStats({
-      start: dateToIso(period.start),
-      end: dateToIso(period.end),
-    });
+    if (this.auth.canAdmin) {
+      this.stats.loadStats({
+        start: dateToIso(period.start),
+        end: dateToIso(period.end),
+      });
+    }
   }
 
   private currentView(): ViewName {
     const segment = this.router.url.split('?')[0].replace(/^\/+/, '').split('/')[0] as ViewName;
-    return this.navItems.some((item) => item.view === segment) ? segment : 'dashboard';
+    return NAV_ITEMS.some((item) => item.view === segment) ? segment : 'dashboard';
   }
 
   private toastError(err: any): void {

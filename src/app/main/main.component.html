@@ -9,14 +9,13 @@
     </div>
 
     <button
-      *ngFor="let item of navItems"
+      *ngFor="let item of navItems$ | async"
       pButton
       type="button"
       class="nav-button"
       [class.active]="(activeView$ | async) === item.view"
       [icon]="item.icon"
       [label]="item.label"
-      [disabled]="(item.admin && !(canAdmin$ | async)) || (item.validate && !(canValidate$ | async))"
       [routerLink]="item.path">
     </button>
   </aside>

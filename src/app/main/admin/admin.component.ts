@@ -14,6 +14,7 @@ export class AdminComponent {
   public readonly vm$ = combineLatest({
     clients: this.references.clients$,
     employees: this.references.employees$,
+    etaUsers: this.references.etaUsers$,
     materials: this.references.materials$,
     articles: this.references.articles$,
     units: this.references.units$,
@@ -27,6 +28,19 @@ export class AdminComponent {
   public readonly articleTypeLabel = articleTypeLabel;
   public readonly formatMinutes = formatMinutes;
   public readonly statusSeverity = statusSeverity;
+  public readonly userRoleLabel = (role: string) => {
+    const labels: Record<string, string> = {
+      owner: 'Owner',
+      admin: 'Admin',
+      employee: 'Employe',
+      material_manager: 'Materiel',
+      client_contact: 'Contact client',
+    };
+    return labels[role] || role;
+  };
+
+  public readonly userEmployeeLabel = (row: any) =>
+    row.employee ? `${row.employee.firstName} ${row.employee.lastName}` : '-';
 
   constructor(
     private readonly references: ReferencesFacade,

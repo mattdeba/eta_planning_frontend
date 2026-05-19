@@ -46,7 +46,7 @@ export class AuthService {
     shareReplay(1),
   );
   public readonly canAdmin$ = this.currentMembership$.pipe(
-    map((membership) => ['owner', 'admin', 'material_manager'].includes(membership?.role || '')),
+    map((membership) => ['owner', 'admin'].includes(membership?.role || '')),
   );
   public readonly canValidate$ = this.currentMembership$.pipe(
     map((membership) => ['owner', 'admin'].includes(membership?.role || '')),
@@ -71,7 +71,7 @@ export class AuthService {
   }
 
   get canAdmin(): boolean {
-    return ['owner', 'admin', 'material_manager'].includes(this.currentMembership?.role || '');
+    return ['owner', 'admin'].includes(this.currentMembership?.role || '');
   }
 
   get canValidate(): boolean {

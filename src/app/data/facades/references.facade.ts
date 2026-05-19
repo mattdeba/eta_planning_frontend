@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { distinctUntilChanged, map, Observable, shareReplay, Subject } from 'rxjs';
-import { Article, Client, Employee, Eta, Material, Tariff, TariffCategory, Unit } from '../eta-planning.models';
+import { Article, Client, Employee, Eta, EtaUserAccount, Material, Tariff, TariffCategory, Unit } from '../eta-planning.models';
 import { ReferencesStore } from '../stores/references/references.store';
 import { ReferencesState } from '../stores/references/references.state';
 import { AdminType, SelectOption } from '../../shared/planning.constants';
@@ -16,6 +16,7 @@ export class ReferencesFacade {
   public readonly currentEta$: Observable<Eta | null> = this.select((state) => state.currentEta);
   public readonly clients$: Observable<Client[]> = this.select((state) => state.clients);
   public readonly employees$: Observable<Employee[]> = this.select((state) => state.employees);
+  public readonly etaUsers$: Observable<EtaUserAccount[]> = this.select((state) => state.etaUsers);
   public readonly materials$: Observable<Material[]> = this.select((state) => state.materials);
   public readonly articles$: Observable<Article[]> = this.select((state) => state.articles);
   public readonly units$: Observable<Unit[]> = this.select((state) => state.units);
@@ -29,6 +30,17 @@ export class ReferencesFacade {
         label: `${employee.firstName} ${employee.lastName}${employee.isActive ? '' : ' (inactif)'}`,
         value: employee.id,
       })),
+    ),
+  );
+
+  public readonly linkableEmployeeOptions$ = this.employees$.pipe(
+    map((employees) =>
+      employees
+        .filter((employee) => !employee.userId)
+        .map((employee) => ({
+          label: `${employee.firstName} ${employee.lastName}${employee.isActive ? '' : ' (inactif)'}`,
+          value: employee.id,
+        })),
     ),
   );
 

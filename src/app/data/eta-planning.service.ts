@@ -5,6 +5,7 @@ import {
   Client,
   Employee,
   Eta,
+  EtaUserAccount,
   Material,
   MonthStat,
   Tariff,
@@ -46,6 +47,18 @@ export class EtaPlanningService {
 
   updateEmployee(id: string, body: Partial<Employee>): Observable<Employee> {
     return this.api.patch<Employee>(`employees/${encodeURIComponent(id)}`, body);
+  }
+
+  listEtaUsers(): Observable<EtaUserAccount[]> {
+    return this.api.get<EtaUserAccount[]>('eta-users');
+  }
+
+  createEtaUser(body: any): Observable<EtaUserAccount> {
+    return this.api.post<EtaUserAccount>('eta-users', body);
+  }
+
+  updateEtaUser(id: string, body: any): Observable<EtaUserAccount> {
+    return this.api.patch<EtaUserAccount>(`eta-users/${encodeURIComponent(id)}`, body);
   }
 
   listMaterials(): Observable<Material[]> {

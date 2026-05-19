@@ -46,6 +46,23 @@
         </ng-template>
       </p-table>
 
+      <p-table *ngIf="tab.type === 'users'" [value]="vm.etaUsers" [paginator]="true" [rows]="10" responsiveLayout="scroll">
+        <ng-template pTemplate="header"><tr><th>Email</th><th>Nom</th><th>Role</th><th>Fiche employe</th><th>Actif</th><th></th></tr></ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr>
+            <td>{{ row.email }}</td>
+            <td>{{ row.firstName || '-' }} {{ row.lastName || '' }}</td>
+            <td><p-tag [value]="userRoleLabel(row.role)" severity="info"></p-tag></td>
+            <td>{{ userEmployeeLabel(row) }}</td>
+            <td><p-tag [value]="row.isActive ? 'Oui' : 'Non'" [severity]="statusSeverity(row.isActive)"></p-tag></td>
+            <td class="row-actions">
+              <button pButton icon="pi pi-pencil" class="p-button-text" (click)="openAdminDialog('users', row)"></button>
+              <button pButton [icon]="row.isActive ? 'pi pi-ban' : 'pi pi-check'" class="p-button-text" (click)="toggleStaticRow('users', row)"></button>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+
       <p-table *ngIf="tab.type === 'materials'" [value]="vm.materials" [paginator]="true" [rows]="10" responsiveLayout="scroll">
         <ng-template pTemplate="header"><tr><th>Code</th><th>Nom</th><th>Immatriculation</th><th>Analytique</th><th>Actif</th><th></th></tr></ng-template>
         <ng-template pTemplate="body" let-row>

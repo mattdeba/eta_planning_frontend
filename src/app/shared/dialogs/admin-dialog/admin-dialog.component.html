@@ -29,6 +29,19 @@
       <label class="switch-row">Actif<p-inputSwitch [formControl]="adminControl('isActive')"></p-inputSwitch></label>
     </div>
 
+    <div class="form-grid admin-form" *ngIf="adminType === 'users'">
+      <label>Email<input pInputText [formControl]="adminControl('email')" [readonly]="!!adminEdit"></label>
+      <label *ngIf="!adminEdit">Mot de passe<input pInputText type="password" [formControl]="adminControl('password')"></label>
+      <label>Prenom<input pInputText [formControl]="adminControl('firstName')"></label>
+      <label>Nom<input pInputText [formControl]="adminControl('lastName')"></label>
+      <label *ngIf="adminEdit && adminControl('role').value === 'owner'">Role<input pInputText value="Owner" readonly></label>
+      <label *ngIf="adminEdit && adminControl('role').value !== 'owner'">Role<p-dropdown [options]="etaUserRoleOptions" [formControl]="adminControl('role')" optionLabel="label" optionValue="value" appendTo="body"></p-dropdown></label>
+      <label *ngIf="adminEdit">Fiche employe<p-dropdown [options]="employeeOptions$ | async" [formControl]="adminControl('employeeId')" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" [showClear]="true" appendTo="body"></p-dropdown></label>
+      <label *ngIf="!adminEdit" class="wide">Fiche employe<p-selectButton [options]="userEmployeeModeOptions" [formControl]="adminControl('employeeMode')" optionLabel="label" optionValue="value"></p-selectButton></label>
+      <label *ngIf="!adminEdit && adminControl('employeeMode').value === 'link'" class="wide">Employe existant<p-dropdown [options]="employeeOptions$ | async" [formControl]="adminControl('employeeId')" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" appendTo="body"></p-dropdown></label>
+      <label *ngIf="adminEdit" class="switch-row">Actif<p-inputSwitch [formControl]="adminControl('isActive')"></p-inputSwitch></label>
+    </div>
+
     <div class="form-grid admin-form" *ngIf="adminType === 'materials'">
       <label>Code<input pInputText [formControl]="adminControl('code')"></label>
       <label>Nom<input pInputText [formControl]="adminControl('name')"></label>

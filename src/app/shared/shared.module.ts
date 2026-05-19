@@ -12,6 +12,7 @@ import { InputTextareaModule } from 'primeng/inputtextarea';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { PasswordModule } from 'primeng/password';
 import { RippleModule } from 'primeng/ripple';
+import { SelectButtonModule } from 'primeng/selectbutton';
 import { TableModule } from 'primeng/table';
 import { TabViewModule } from 'primeng/tabview';
 import { TagModule } from 'primeng/tag';
@@ -32,6 +33,7 @@ const PRIME_MODULES = [
   MultiSelectModule,
   PasswordModule,
   RippleModule,
+  SelectButtonModule,
   TableModule,
   TabViewModule,
   TagModule,

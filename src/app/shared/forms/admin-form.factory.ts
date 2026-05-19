@@ -19,8 +19,12 @@ export class AdminFormFactory {
       label: [''],
       contactName: [''],
       email: [''],
+      password: [''],
       phone: [''],
       notes: [''],
+      role: ['employee'],
+      employeeMode: ['create'],
+      employeeId: [null],
       dailyMinutes: [420],
       registrationNumber: [''],
       analyticCode: [''],
@@ -60,8 +64,12 @@ export class AdminFormFactory {
         label: defaults.label ?? '',
         contactName: defaults.contactName ?? '',
         email: defaults.email ?? '',
+        password: '',
         phone: defaults.phone ?? '',
         notes: defaults.notes ?? '',
+        role: defaults.role ?? 'employee',
+        employeeMode: defaults.employeeMode ?? 'create',
+        employeeId: defaults.employeeId ?? null,
         dailyMinutes: defaults.dailyMinutes ?? 420,
         registrationNumber: defaults.registrationNumber ?? '',
         analyticCode: defaults.analyticCode ?? '',
@@ -85,6 +93,14 @@ export class AdminFormFactory {
         firstName: [Validators.required],
         lastName: [Validators.required],
         dailyMinutes: [Validators.required, Validators.min(1), Validators.max(1440)],
+      },
+      users: {
+        email: [Validators.required, Validators.email],
+        password: value ? [] : [Validators.required, Validators.minLength(8)],
+        firstName: [Validators.required],
+        lastName: [Validators.required],
+        role: [Validators.required],
+        employeeMode: [Validators.required],
       },
       materials: {
         name: [Validators.required],
@@ -137,10 +153,14 @@ export class AdminFormFactory {
       form.validFrom = row.validFrom || '';
       form.validTo = row.validTo || '';
     }
+    if (type === 'users') {
+      form.employeeId = row.employee?.id || null;
+      form.employeeMode = row.employee?.id ? 'link' : 'create';
+    }
     return form;
   }
 
-  buildPayload(type: AdminType, form: FormGroup): any {
+  buildPayload(type: AdminType, form: FormGroup, isEdit = false): any {
     const value = form.getRawValue();
     const byType: Record<AdminType, any> = {
       clients: {
@@ -162,6 +182,21 @@ export class AdminFormFactory {
         dailyMinutes: Number(value.dailyMinutes || 420),
         isActive: Boolean(value.isActive),
       },
+      users: isEdit
+        ? {
+            firstName: optionalText(value.firstName),
+            lastName: optionalText(value.lastName),
+            role: ['admin', 'employee'].includes(value.role) ? value.role : undefined,
+            employeeId: value.employeeId || null,
+            isActive: Boolean(value.isActive),
+          }
+        : {
+            email: optionalText(value.email),
+            password: value.password,
+            firstName: value.firstName,
+            lastName: value.lastName,
+            employeeId: value.employeeMode === 'link' ? value.employeeId : undefined,
+          },
       materials: {
         code: optionalText(value.code),
         name: value.name,
@@ -206,6 +241,16 @@ export class AdminFormFactory {
     const defaults: Record<AdminType, any> = {
       clients: { code: '', displayName: '', contactName: '', email: '', phone: '', notes: '', isActive: true },
       employees: { userId: '', code: '', firstName: '', lastName: '', email: '', phone: '', dailyMinutes: 420, isActive: true },
+      users: {
+        email: '',
+        password: '',
+        firstName: '',
+        lastName: '',
+        role: 'employee',
+        employeeMode: 'create',
+        employeeId: null,
+        isActive: true,
+      },
       materials: { code: '', name: '', registrationNumber: '', analyticCode: '', isActive: true },
       articles: { code: '', name: '', type: 'billable', isActive: true },
       units: { code: '', label: '', isActive: true },
