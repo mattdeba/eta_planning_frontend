@@ -26,6 +26,12 @@ export interface AuthResponse {
   accessTokenExpiresIn: string;
 }
 
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  etaName: string;
+}
+
 const ACCESS_TOKEN_KEY = 'my_eta_planning.access_token';
 const REFRESH_TOKEN_KEY = 'my_eta_planning.refresh_token';
 const ETA_ID_KEY = 'my_eta_planning.current_eta_id';
@@ -101,6 +107,13 @@ export class AuthService {
 
   login(email: string, password: string): Observable<User> {
     return this.api.post<AuthResponse>('auth/login', { email, password }).pipe(
+      tap((tokens) => this.storeTokens(tokens)),
+      switchMap(() => this.loadMe()),
+    );
+  }
+
+  register(request: RegisterRequest): Observable<User> {
+    return this.api.post<AuthResponse>('auth/register', request).pipe(
       tap((tokens) => this.storeTokens(tokens)),
       switchMap(() => this.loadMe()),
     );

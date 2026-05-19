@@ -45,6 +45,6 @@ export class AuthInterceptor implements HttpInterceptor {
   }
 
   private isAuthMutation(url: string): boolean {
-    return /auth\/(login|refresh|logout)$/.test(url);
+    return /auth\/(login|register|refresh|logout)$/.test(url);
   }
 }

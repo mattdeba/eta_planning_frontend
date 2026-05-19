@@ -8,6 +8,7 @@ import { AuthService } from '../data/auth.service';
   styleUrls: ['./login.component.scss'],
 })
 export class LoginComponent {
+  public mode: 'login' | 'register' = 'login';
   public email = '';
   public password = '';
   public loading = false;
@@ -30,5 +31,13 @@ export class LoginComponent {
         });
       },
     });
+  }
+
+  showRegister(): void {
+    this.mode = 'register';
+  }
+
+  showLogin(): void {
+    this.mode = 'login';
   }
 }

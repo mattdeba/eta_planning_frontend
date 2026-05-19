@@ -39,11 +39,12 @@ import { AuthInterceptor } from './core/interceptors/auth.interceptor';
 import { BaseUrlInterceptor } from './core/interceptors/base-url.interceptor';
 import { LoginComponent } from './login/login.component';
 import { MainModule } from './main/main.module';
+import { RegisterComponent } from './register/register.component';
 
 registerLocaleData(localeFr);
 
 @NgModule({
-  declarations: [AppComponent, LoginComponent],
+  declarations: [AppComponent, LoginComponent, RegisterComponent],
   imports: [
     BrowserModule,
     BrowserAnimationsModule,

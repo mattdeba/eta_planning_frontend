@@ -1,5 +1,5 @@
 <main class="login-page">
-  <section class="login-panel">
+  <section class="login-panel" *ngIf="mode === 'login'">
     <div>
       <h1>My ETA Planning</h1>
       <p>Connexion a l'espace ETA</p>
@@ -7,7 +7,7 @@
 
     <label>
       Email
-      <input pInputText [(ngModel)]="email" autocomplete="email">
+      <input pInputText type="email" [(ngModel)]="email" autocomplete="email">
     </label>
 
     <label>
@@ -16,5 +16,8 @@
     </label>
 
     <button pButton type="button" [loading]="loading" icon="pi pi-sign-in" label="Se connecter" (click)="submit()"></button>
+    <button pButton type="button" class="p-button-text" icon="pi pi-user-plus" label="Inscription" (click)="showRegister()"></button>
   </section>
+
+  <app-register *ngIf="mode === 'register'" (backToLogin)="showLogin()"></app-register>
 </main>
