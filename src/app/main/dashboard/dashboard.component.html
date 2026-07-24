@@ -32,17 +32,17 @@
           <th>Employe</th>
           <th>Client</th>
           <th>Article</th>
-          <th>Duree</th>
+          <th>Quantites</th>
           <th>Statut</th>
         </tr>
       </ng-template>
       <ng-template pTemplate="body" let-entry>
         <tr>
-          <td>{{ entry.startAt | date:'dd/MM HH:mm' }}</td>
+          <td>{{ entry.date | date:'dd/MM' }}</td>
           <td>{{ employeeLabel(entry.employee) }}</td>
           <td>{{ entry.client?.displayName || '-' }}</td>
           <td>{{ entry.article?.name || '-' }}</td>
-          <td>{{ formatMinutes(entry.employeeMinutes) }}</td>
+          <td>{{ entryQuantitiesLabel(entry) }}</td>
           <td><p-tag [value]="validationLabel(entry)" [severity]="validationSeverity(entry)"></p-tag></td>
         </tr>
       </ng-template>

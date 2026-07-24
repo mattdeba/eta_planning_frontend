@@ -96,6 +96,7 @@ export interface Article {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  units?: Unit[];
 }
 
 export interface Unit {
@@ -103,6 +104,7 @@ export interface Unit {
   etaId: string;
   code: string;
   label: string;
+  isHourUnit: boolean;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -145,9 +147,11 @@ export interface TimeEntryMaterial {
 
 export interface TimeEntryQuantity {
   id?: string;
-  tariffId: string;
+  unitId: string;
+  tariffId?: string | null;
   quantity: number;
-  tariff?: Tariff;
+  unit?: Unit;
+  tariff?: Tariff | null;
 }
 
 export interface TimeEntryConsumable {
@@ -170,10 +174,9 @@ export interface TimeEntry {
   employeeId: string;
   articleId: string;
   createdByUserId: string;
-  startAt: string;
-  endAt: string;
-  durationMinutes: number;
-  employeeMinutes: number;
+  date: string;
+  startAt: string | null;
+  endAt: string | null;
   comment: string | null;
   personalKm: number;
   personalAmount: number;

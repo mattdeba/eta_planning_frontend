@@ -31,10 +31,12 @@ export class AdminFormFactory {
       type: ['billable'],
       articleId: [null],
       unitId: [null],
+      unitIds: [[]],
       categoryId: [null],
       unitPrice: [null],
       validFrom: [''],
       validTo: [''],
+      isHourUnit: [false],
       isActive: [true],
     });
   }
@@ -76,10 +78,12 @@ export class AdminFormFactory {
         type: defaults.type ?? 'billable',
         articleId: defaults.articleId ?? null,
         unitId: defaults.unitId ?? null,
+        unitIds: defaults.unitIds ?? [],
         categoryId: defaults.categoryId ?? null,
         unitPrice: defaults.unitPrice ?? null,
         validFrom: defaults.validFrom ?? '',
         validTo: defaults.validTo ?? '',
+        isHourUnit: defaults.isHourUnit ?? false,
         isActive: defaults.isActive ?? true,
       },
       { emitEvent: false },
@@ -153,6 +157,9 @@ export class AdminFormFactory {
       form.validFrom = row.validFrom || '';
       form.validTo = row.validTo || '';
     }
+    if (type === 'articles') {
+      form.unitIds = (row.units || []).map((unit: Unit) => unit.id);
+    }
     if (type === 'users') {
       form.employeeId = row.employee?.id || null;
       form.employeeMode = row.employee?.id ? 'link' : 'create';
@@ -208,11 +215,13 @@ export class AdminFormFactory {
         code: value.code,
         name: value.name,
         type: value.type,
+        unitIds: value.unitIds || [],
         isActive: Boolean(value.isActive),
       },
       units: {
         code: value.code,
         label: value.label,
+        isHourUnit: Boolean(value.isHourUnit),
         isActive: Boolean(value.isActive),
       },
       tariffCategories: {
@@ -252,8 +261,8 @@ export class AdminFormFactory {
         isActive: true,
       },
       materials: { code: '', name: '', registrationNumber: '', analyticCode: '', isActive: true },
-      articles: { code: '', name: '', type: 'billable', isActive: true },
-      units: { code: '', label: '', isActive: true },
+      articles: { code: '', name: '', type: 'billable', unitIds: [], isActive: true },
+      units: { code: '', label: '', isHourUnit: false, isActive: true },
       tariffCategories: { name: '', isActive: true },
       tariffs: {
         articleId: references.articles.find((article) => article.isActive)?.id || null,

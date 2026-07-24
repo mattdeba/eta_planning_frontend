@@ -29,6 +29,10 @@
       <p-multiSelect [options]="materialOptions$ | async" formControlName="materialIds" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" appendTo="body"></p-multiSelect>
     </label>
     <label>
+      Articles
+      <p-multiSelect [options]="articleOptions$ | async" formControlName="articleIds" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" appendTo="body"></p-multiSelect>
+    </label>
+    <label>
       Statut
       <p-dropdown [options]="validationOptions" formControlName="validated" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" appendTo="body"></p-dropdown>
     </label>
@@ -43,7 +47,7 @@
         <th>Client</th>
         <th>Article</th>
         <th>Materiel</th>
-        <th>Duree</th>
+        <th>Quantites</th>
         <th>Perso</th>
         <th>Statut</th>
         <th></th>
@@ -52,14 +56,14 @@
     <ng-template pTemplate="body" let-entry>
       <tr>
         <td>
-          <strong>{{ entry.startAt | date:'dd/MM/yyyy' }}</strong>
-          <small>{{ entry.startAt | date:'HH:mm' }} - {{ entry.endAt | date:'HH:mm' }}</small>
+          <strong>{{ entry.date | date:'dd/MM/yyyy' }}</strong>
+          <small *ngIf="entry.startAt">{{ entry.startAt | date:'HH:mm' }}<span *ngIf="entry.endAt"> - {{ entry.endAt | date:'HH:mm' }}</span></small>
         </td>
         <td>{{ employeeLabel(entry.employee) }}</td>
         <td>{{ entry.client?.displayName || '-' }}</td>
         <td>{{ entry.article?.name || '-' }}</td>
         <td>{{ entryMaterialLabel(entry) }}</td>
-        <td>{{ formatMinutes(entry.employeeMinutes) }}</td>
+        <td>{{ entryQuantitiesLabel(entry) }}</td>
         <td>{{ entry.personalKm || 0 }} km / {{ (entry.personalAmount || 0) | number:'1.2-2' }} EUR</td>
         <td><p-tag [value]="validationLabel(entry)" [severity]="validationSeverity(entry)"></p-tag></td>
         <td class="row-actions">

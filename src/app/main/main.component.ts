@@ -8,7 +8,7 @@ import { ReferencesFacade } from '../data/facades/references.facade';
 import { StatsFacade } from '../data/facades/stats.facade';
 import { TimeEntriesFacade } from '../data/facades/time-entries.facade';
 import { canAccessView, NAV_ITEMS, SelectOption, VIEW_TITLES, ViewName } from '../shared/planning.constants';
-import { currentMonthPeriod, dateToIso } from '../shared/utils/planning-utils';
+import { currentMonthPeriod, dateToDay } from '../shared/utils/planning-utils';
 
 @Component({
   selector: 'app-main',
@@ -93,13 +93,13 @@ export class MainComponent implements OnInit, OnDestroy {
 
     this.references.loadReferences();
     this.timeEntries.loadEntries({
-      start: dateToIso(period.start),
-      end: dateToIso(period.end),
+      start: dateToDay(period.start),
+      end: dateToDay(period.end),
     });
     if (this.auth.canAdmin) {
       this.stats.loadStats({
-        start: dateToIso(period.start),
-        end: dateToIso(period.end),
+        start: dateToDay(period.start),
+        end: dateToDay(period.end),
       });
     }
   }

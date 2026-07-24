@@ -1,6 +1,6 @@
 import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { ARTICLE_TYPE_OPTIONS } from '../planning.constants';
-import { ArticleType, Employee, TimeEntry } from '../../data/eta-planning.models';
+import { ArticleType, Employee, TimeEntry, TimeEntryQuantity } from '../../data/eta-planning.models';
 
 export interface PeriodRange {
   start: Date;
@@ -28,12 +28,12 @@ export function markAllControlsDirty(control: AbstractControl): void {
   }
 }
 
-export function dateToIso(value: Date | string | null | undefined): string {
-  if (!value) {
-    return new Date().toISOString();
-  }
-
-  return new Date(value).toISOString();
+/** « 2026-07-19 » — format `date` attendu par l'API (saisies de temps). */
+export function dateToDay(value: Date | string | null | undefined): string {
+  const date = value ? new Date(value) : new Date();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
 export function optionalText(value: any): string | null {
@@ -63,6 +63,76 @@ export function formatMinutes(minutes?: number | null): string {
   const hours = Math.floor(value / 60);
   const mins = value % 60;
   return `${hours}h${String(mins).padStart(2, '0')}`;
+}
+
+/**
+ * Parse une duree « 7h30 » (heures/minutes) en minutes totales.
+ * Accepte « 7 », « 7h », « 7h5 », « 7h30 » (insensible a la casse,
+ * espaces ignores). Retourne `null` si le format est invalide ou si
+ * les minutes sont >= 60.
+ */
+export function parseDurationMinutes(text: string): number | null {
+  const parts = String(text ?? '').trim().toLowerCase().split('h');
+  if (parts.length > 2) {
+    return null;
+  }
+  const hours = Number(parts[0].trim());
+  if (!Number.isInteger(hours)) {
+    return null;
+  }
+  if (parts.length === 1) {
+    return hours * 60;
+  }
+  const minutesPart = parts[1].trim();
+  if (minutesPart === '') {
+    return hours * 60;
+  }
+  if (minutesPart.length > 2) {
+    return null;
+  }
+  const minutes = Number(minutesPart);
+  if (!Number.isInteger(minutes) || minutes >= 60) {
+    return null;
+  }
+  return hours * 60 + minutes;
+}
+
+/** « 7h30 » a partir d'heures decimales (format de saisie des unites horaires). */
+export function formatHoursAsDuration(decimalHours: number): string {
+  return formatMinutes(Math.round(decimalHours * 60));
+}
+
+/** Quantites ordonnees pour l'affichage : unites horaires d'abord. */
+export function sortedQuantities(entry: TimeEntry): TimeEntryQuantity[] {
+  const quantities = entry.quantities || [];
+  return [
+    ...quantities.filter((item) => item.unit?.isHourUnit),
+    ...quantities.filter((item) => !item.unit?.isHourUnit),
+  ];
+}
+
+/** « 7h30 » pour une unite horaire, sinon valeur decimale + code (« 12,5 KM »). */
+export function formatQuantity(item: TimeEntryQuantity): string {
+  if (item.unit?.isHourUnit) {
+    return formatHoursAsDuration(item.quantity);
+  }
+  const value = Number(item.quantity || 0).toLocaleString('fr-FR', { maximumFractionDigits: 3 });
+  return item.unit?.code ? `${value} ${item.unit.code}` : value;
+}
+
+/** Libelle d'affichage des quantites d'une saisie (« 7h30 • 12,5 KM »). */
+export function entryQuantitiesLabel(entry: TimeEntry): string {
+  const quantities = sortedQuantities(entry);
+  return quantities.length ? quantities.map(formatQuantity).join(' • ') : '-';
+}
+
+/** Total en minutes des quantites portees par des unites horaires. */
+export function entryHourMinutes(entry: TimeEntry): number {
+  return Math.round(
+    (entry.quantities || [])
+      .filter((item) => item.unit?.isHourUnit)
+      .reduce((sum, item) => sum + item.quantity * 60, 0),
+  );
 }
 
 export function employeeLabel(employee?: Employee | null): string {

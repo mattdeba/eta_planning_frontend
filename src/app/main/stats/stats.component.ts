@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup } from '@angular/forms';
 import { ReferencesFacade } from '../../data/facades/references.facade';
 import { StatsFacade } from '../../data/facades/stats.facade';
-import { currentMonthPeriod, dateToIso, formatMinutes } from '../../shared/utils/planning-utils';
+import { currentMonthPeriod, dateToDay, formatMinutes } from '../../shared/utils/planning-utils';
 
 @Component({
   selector: 'app-stats',
@@ -33,8 +33,8 @@ export class StatsComponent implements OnInit {
   loadStats(): void {
     const { start, end, employeeIds } = this.statsFiltersForm.getRawValue();
     this.stats.loadStats({
-      start: dateToIso(start),
-      end: dateToIso(end),
+      start: dateToDay(start),
+      end: dateToDay(end),
       employeeIds: employeeIds?.length ? employeeIds : undefined,
     });
   }

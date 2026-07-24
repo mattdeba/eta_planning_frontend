@@ -4,7 +4,7 @@ import { MessageService } from 'primeng/api';
 import { TimeEntry } from '../../data/eta-planning.models';
 import { StatsFacade } from '../../data/facades/stats.facade';
 import { TimeEntriesFacade } from '../../data/facades/time-entries.facade';
-import { employeeLabel, entryMaterialLabel, formatMinutes } from '../../shared/utils/planning-utils';
+import { employeeLabel, entryMaterialLabel, entryQuantitiesLabel } from '../../shared/utils/planning-utils';
 
 @Component({
   selector: 'app-validation',
@@ -17,7 +17,7 @@ export class ValidationComponent implements OnInit, OnDestroy {
 
   public readonly employeeLabel = employeeLabel;
   public readonly entryMaterialLabel = entryMaterialLabel;
-  public readonly formatMinutes = formatMinutes;
+  public readonly entryQuantitiesLabel = entryQuantitiesLabel;
 
   constructor(
     private readonly timeEntries: TimeEntriesFacade,

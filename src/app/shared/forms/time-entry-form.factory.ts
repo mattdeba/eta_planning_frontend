@@ -1,7 +1,33 @@
 import { Injectable } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Article, Employee, TimeEntry } from '../../data/eta-planning.models';
-import { cleanPayload, dateToIso, optionalNumber, optionalText } from '../utils/planning-utils';
+import { AbstractControl, FormArray, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { Article, Employee, TimeEntry, TimeEntryQuantity, Unit } from '../../data/eta-planning.models';
+import {
+  cleanPayload,
+  dateToDay,
+  formatHoursAsDuration,
+  optionalNumber,
+  optionalText,
+  parseDurationMinutes,
+} from '../utils/planning-utils';
+
+/** Saisie heures/minutes (« 7h30 ») pour les unites horaires ; vide autorise. */
+function hourInputValidator(control: AbstractControl): ValidationErrors | null {
+  const value = String(control.value ?? '').trim();
+  if (!value) {
+    return null;
+  }
+  return parseDurationMinutes(value) === null ? { invalidDuration: true } : null;
+}
+
+/** Nombre decimal positif pour les autres unites ; vide autorise. */
+function decimalInputValidator(control: AbstractControl): ValidationErrors | null {
+  const value = control.value;
+  if (value === null || value === undefined || value === '') {
+    return null;
+  }
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? null : { invalidNumber: true };
+}
 
 @Injectable({ providedIn: 'root' })
 export class TimeEntryFormFactory {
@@ -14,16 +40,13 @@ export class TimeEntryFormFactory {
       clientId: [defaults.clientId],
       employeeId: [defaults.employeeId, Validators.required],
       articleId: [defaults.articleId, Validators.required],
-      startAt: [defaults.startAt, Validators.required],
-      endAt: [defaults.endAt, Validators.required],
-      durationMinutes: [defaults.durationMinutes],
-      employeeMinutes: [defaults.employeeMinutes],
+      date: [defaults.date, Validators.required],
       comment: [defaults.comment],
       personalKm: [defaults.personalKm],
       personalAmount: [defaults.personalAmount],
       halfDay: [defaults.halfDay],
       materials: this.fb.array((defaults.materials || []).map((row: any) => this.createMaterialGroup(row))),
-      quantities: this.fb.array((defaults.quantities || []).map((row: any) => this.createQuantityGroup(row))),
+      quantities: this.fb.array([]),
       consumables: this.fb.array((defaults.consumables || []).map((row: any) => this.createConsumableGroup(row))),
     });
   }
@@ -36,10 +59,7 @@ export class TimeEntryFormFactory {
         clientId: defaults.clientId,
         employeeId: defaults.employeeId,
         articleId: defaults.articleId,
-        startAt: defaults.startAt,
-        endAt: defaults.endAt,
-        durationMinutes: defaults.durationMinutes,
-        employeeMinutes: defaults.employeeMinutes,
+        date: defaults.date,
         comment: defaults.comment,
         personalKm: defaults.personalKm,
         personalAmount: defaults.personalAmount,
@@ -49,7 +69,7 @@ export class TimeEntryFormFactory {
     );
 
     form.setControl('materials', this.fb.array((defaults.materials || []).map((row: any) => this.createMaterialGroup(row))));
-    form.setControl('quantities', this.fb.array((defaults.quantities || []).map((row: any) => this.createQuantityGroup(row))));
+    form.setControl('quantities', this.fb.array([]));
     form.setControl('consumables', this.fb.array((defaults.consumables || []).map((row: any) => this.createConsumableGroup(row))));
     form.markAsPristine();
     form.markAsUntouched();
@@ -63,11 +83,42 @@ export class TimeEntryFormFactory {
     });
   }
 
-  createQuantityGroup(value?: any): FormGroup {
+  /**
+   * Une ligne de saisie par unite : `input` est un texte « 7h30 » pour
+   * les unites horaires, un nombre decimal sinon. Les controles
+   * `unitId`/`unitLabel`/`unitCode`/`isHourUnit` portent les metadonnees
+   * affichees par le template.
+   */
+  createQuantityGroup(unit: Unit, value?: { input: string | number | null }): FormGroup {
     return this.fb.group({
-      tariffId: [value?.tariffId || null],
-      quantity: [value?.quantity ?? 1],
+      unitId: [unit.id],
+      unitLabel: [unit.label],
+      unitCode: [unit.code],
+      isHourUnit: [unit.isHourUnit],
+      input: [value?.input ?? null, unit.isHourUnit ? [hourInputValidator] : [decimalInputValidator]],
     });
+  }
+
+  /**
+   * Construit le FormArray des quantites pour un article : une ligne par
+   * unite associee, pre-remplie a partir des quantites existantes
+   * (edition) le cas echeant.
+   */
+  createQuantitiesArray(article: Article | null | undefined, quantities?: TimeEntryQuantity[]): FormArray {
+    const byUnitId = new Map((quantities || []).map((item) => [item.unitId, item]));
+
+    return this.fb.array(
+      (article?.units || []).map((unit) => {
+        const existing = byUnitId.get(unit.id);
+        const input =
+          existing == null
+            ? null
+            : unit.isHourUnit
+              ? formatHoursAsDuration(existing.quantity)
+              : existing.quantity;
+        return this.createQuantityGroup(unit, { input });
+      }),
+    );
   }
 
   createConsumableGroup(value?: any): FormGroup {
@@ -103,10 +154,7 @@ export class TimeEntryFormFactory {
       clientId: entry.clientId,
       employeeId: entry.employeeId,
       articleId: entry.articleId,
-      startAt: new Date(entry.startAt),
-      endAt: new Date(entry.endAt),
-      durationMinutes: entry.durationMinutes,
-      employeeMinutes: entry.employeeMinutes,
+      date: entry.date ? new Date(entry.date) : new Date(),
       comment: entry.comment || '',
       personalKm: entry.personalKm || 0,
       personalAmount: entry.personalAmount || 0,
@@ -115,10 +163,6 @@ export class TimeEntryFormFactory {
         materialId: item.materialId,
         meterStart: item.meterStart,
         meterEnd: item.meterEnd,
-      })),
-      quantities: (entry.quantities || []).map((item) => ({
-        tariffId: item.tariffId,
-        quantity: item.quantity,
       })),
       consumables: (entry.consumables || []).map((item) => ({
         materialId: item.materialId,
@@ -138,10 +182,7 @@ export class TimeEntryFormFactory {
       clientId: value.clientId || null,
       employeeId: value.employeeId,
       articleId: value.articleId,
-      startAt: dateToIso(value.startAt),
-      endAt: dateToIso(value.endAt),
-      durationMinutes: optionalNumber(value.durationMinutes),
-      employeeMinutes: optionalNumber(value.employeeMinutes),
+      date: dateToDay(value.date),
       comment: optionalText(value.comment),
       personalKm: Number(value.personalKm || 0),
       personalAmount: Number(value.personalAmount || 0),
@@ -154,11 +195,19 @@ export class TimeEntryFormFactory {
           meterEnd: optionalNumber(row.meterEnd),
         })),
       quantities: (value.quantities || [])
-        .filter((row: any) => row.tariffId && row.quantity !== null && row.quantity !== undefined)
-        .map((row: any) => ({
-          tariffId: row.tariffId,
-          quantity: Number(row.quantity),
-        })),
+        .map((row: any) => {
+          const raw = row.input;
+          if (raw === null || raw === undefined || String(raw).trim() === '') {
+            return null;
+          }
+          // Les unites horaires sont envoyees en heures decimales.
+          const quantity = row.isHourUnit ? (parseDurationMinutes(String(raw)) ?? 0) / 60 : Number(raw);
+          if (!Number.isFinite(quantity) || quantity <= 0) {
+            return null;
+          }
+          return { unitId: row.unitId, quantity };
+        })
+        .filter((row: any) => row !== null),
       consumables: (value.consumables || [])
         .filter((row: any) => row.articleId && row.quantity !== null && row.quantity !== undefined)
         .map((row: any) => ({
@@ -173,24 +222,16 @@ export class TimeEntryFormFactory {
   }
 
   private emptyValue(): any {
-    const startAt = new Date();
-    startAt.setMinutes(0, 0, 0);
-    const endAt = new Date(startAt.getTime() + 60 * 60 * 1000);
-
     return {
       clientId: null,
       employeeId: null,
       articleId: null,
-      startAt,
-      endAt,
-      durationMinutes: null,
-      employeeMinutes: null,
+      date: new Date(),
       comment: '',
       personalKm: 0,
       personalAmount: 0,
       halfDay: false,
       materials: [],
-      quantities: [],
       consumables: [],
     };
   }

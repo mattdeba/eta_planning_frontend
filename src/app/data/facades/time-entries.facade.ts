@@ -17,8 +17,21 @@ export class TimeEntriesFacade {
   public readonly lastSearch$: Observable<TimeEntrySearch | null> = this.select((state) => state.lastSearch);
 
   public readonly unvalidatedEntries$ = this.entries$.pipe(map((entries) => entries.filter((entry) => !entry.validatedAt)));
+  // « Heures sur la periode » : somme des quantites portees par des
+  // unites horaires (stockees en heures decimales).
   public readonly totalMinutes$ = this.entries$.pipe(
-    map((entries) => entries.reduce((sum, entry) => sum + (entry.employeeMinutes || 0), 0)),
+    map((entries) =>
+      entries.reduce(
+        (sum, entry) =>
+          sum +
+          Math.round(
+            (entry.quantities || [])
+              .filter((item) => item.unit?.isHourUnit)
+              .reduce((quantitySum, item) => quantitySum + item.quantity * 60, 0),
+          ),
+        0,
+      ),
+    ),
   );
   public readonly totalKm$ = this.entries$.pipe(map((entries) => entries.reduce((sum, entry) => sum + Number(entry.personalKm || 0), 0)));
   public readonly usedMaterialsCount$ = this.entries$.pipe(

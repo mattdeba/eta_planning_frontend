@@ -164,9 +164,19 @@ p {
 
 label {
   display: grid;
+  // Une seule colonne, figée sur la largeur du label : avec une colonne
+  // implicite `auto`, le `width: 100%` des champs se résout comme
+  // `auto` au moment du dimensionnement et un libellé long (multiSelect
+  // matériels…) élargit le champ au-delà de la piste, chevauchant le
+  // filtre voisin. Le texte reste tronqué en ellipsis côté PrimeNG.
+  grid-template-columns: minmax(0, 1fr);
   gap: .4rem;
   color: #334155;
   font-weight: 600;
+  // Item de grille : autorise le rétrécissement sous le contenu, sinon
+  // un libellé long (multiSelect) élargit le champ et chevauche le
+  // filtre voisin (min-width: auto par défaut).
+  min-width: 0;
 }
 
 .row-actions {
@@ -242,6 +252,14 @@ td small {
   grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) minmax(180px, 1fr) minmax(130px, .4fr) 44px;
 }
 
+.subform-row.quantity {
+  grid-template-columns: minmax(220px, 1fr) minmax(150px, .45fr);
+}
+
+.quantity-label {
+  font-weight: 600;
+}
+
 .p-dropdown,
 .p-multiselect,
 .p-calendar,
@@ -251,6 +269,9 @@ td small {
 textarea,
 input[pInputText] {
   width: 100%;
+  // Comme pour `label` : permet au champ de suivre la piste de grille
+  // au lieu d'imposer sa largeur minimale de contenu.
+  min-width: 0;
 }
 
 .p-toolbar {

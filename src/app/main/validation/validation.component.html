@@ -22,19 +22,19 @@
         <th>Client</th>
         <th>Article</th>
         <th>Materiel</th>
-        <th>Duree</th>
+        <th>Quantites</th>
         <th>Commentaire</th>
       </tr>
     </ng-template>
     <ng-template pTemplate="body" let-entry>
       <tr>
         <td><p-tableCheckbox [value]="entry"></p-tableCheckbox></td>
-        <td>{{ entry.startAt | date:'dd/MM/yyyy HH:mm' }}</td>
+        <td>{{ entry.date | date:'dd/MM/yyyy' }}</td>
         <td>{{ employeeLabel(entry.employee) }}</td>
         <td>{{ entry.client?.displayName || '-' }}</td>
         <td>{{ entry.article?.name || '-' }}</td>
         <td>{{ entryMaterialLabel(entry) }}</td>
-        <td>{{ formatMinutes(entry.employeeMinutes) }}</td>
+        <td>{{ entryQuantitiesLabel(entry) }}</td>
         <td>{{ entry.comment || '-' }}</td>
       </tr>
     </ng-template>

@@ -54,12 +54,14 @@
       <label>Code<input pInputText [formControl]="adminControl('code')"></label>
       <label>Nom<input pInputText [formControl]="adminControl('name')"></label>
       <label>Type<p-dropdown [options]="articleTypeOptions" [formControl]="adminControl('type')" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" appendTo="body"></p-dropdown></label>
+      <label class="wide">Unites de saisie<p-multiSelect [options]="unitOptions$ | async" [formControl]="adminControl('unitIds')" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" appendTo="body"></p-multiSelect></label>
       <label class="switch-row">Actif<p-inputSwitch [formControl]="adminControl('isActive')"></p-inputSwitch></label>
     </div>
 
     <div class="form-grid admin-form" *ngIf="adminType === 'units'">
       <label>Code<input pInputText [formControl]="adminControl('code')"></label>
       <label>Libelle<input pInputText [formControl]="adminControl('label')"></label>
+      <label class="switch-row">Saisie en heures (hh:mm)<p-inputSwitch [formControl]="adminControl('isHourUnit')"></p-inputSwitch></label>
       <label class="switch-row">Actif<p-inputSwitch [formControl]="adminControl('isActive')"></p-inputSwitch></label>
     </div>
 

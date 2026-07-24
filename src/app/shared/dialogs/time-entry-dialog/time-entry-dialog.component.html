@@ -21,20 +21,8 @@
       <p-dropdown [options]="articleOptions$ | async" formControlName="articleId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" appendTo="body"></p-dropdown>
     </label>
     <label>
-      Debut
-      <p-calendar formControlName="startAt" dateFormat="dd/mm/yy" [showTime]="true" hourFormat="24" appendTo="body"></p-calendar>
-    </label>
-    <label>
-      Fin
-      <p-calendar formControlName="endAt" dateFormat="dd/mm/yy" [showTime]="true" hourFormat="24" appendTo="body"></p-calendar>
-    </label>
-    <label>
-      Duree forcee (min)
-      <p-inputNumber formControlName="durationMinutes" [min]="1"></p-inputNumber>
-    </label>
-    <label>
-      Temps salarie (min)
-      <p-inputNumber formControlName="employeeMinutes" [min]="1"></p-inputNumber>
+      Date
+      <p-calendar formControlName="date" dateFormat="dd/mm/yy" appendTo="body"></p-calendar>
     </label>
     <label>
       Km perso
@@ -69,16 +57,27 @@
     </div>
   </div>
 
-  <div class="subform" [formGroup]="entryForm">
+  <div class="subform" [formGroup]="entryForm" *ngIf="quantitiesArray.length > 0">
     <div class="subform-header">
-      <h3>Quantites facturees</h3>
-      <button pButton icon="pi pi-plus" class="p-button-text" label="Ajouter" (click)="addQuantityRow()"></button>
+      <h3>Quantites</h3>
     </div>
     <div formArrayName="quantities">
-      <div class="subform-row" *ngFor="let row of quantitiesArray.controls; let i = index" [formGroupName]="i">
-        <p-dropdown [options]="tariffOptions$ | async" formControlName="tariffId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" placeholder="Tarif" appendTo="body"></p-dropdown>
-        <p-inputNumber formControlName="quantity" placeholder="Quantite" [min]="0" [minFractionDigits]="0" [maxFractionDigits]="3"></p-inputNumber>
-        <button pButton icon="pi pi-trash" class="p-button-text p-button-danger" (click)="removeQuantityRow(i)"></button>
+      <div class="subform-row quantity" *ngFor="let row of quantitiesArray.controls; let i = index" [formGroupName]="i">
+        <span class="quantity-label">{{ row.get('unitLabel')?.value }} ({{ row.get('unitCode')?.value }})</span>
+        <input
+          *ngIf="row.get('isHourUnit')?.value"
+          pInputText
+          formControlName="input"
+          placeholder="7h30"
+        >
+        <p-inputNumber
+          *ngIf="!row.get('isHourUnit')?.value"
+          formControlName="input"
+          placeholder="Quantite"
+          [min]="0"
+          [minFractionDigits]="0"
+          [maxFractionDigits]="3"
+        ></p-inputNumber>
       </div>
     </div>
   </div>

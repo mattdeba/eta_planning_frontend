@@ -34,7 +34,12 @@ export class TimeEntryDialogComponent implements OnChanges {
     private readonly entryFormFactory: TimeEntryFormFactory,
     private readonly messages: MessageService,
     private readonly auth: AuthService,
-  ) {}
+  ) {
+    // Les quantites a saisir dependent des unites de l'article choisi.
+    this.entryForm
+      .get('articleId')
+      ?.valueChanges.subscribe(() => this.rebuildQuantities());
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible']?.currentValue) {
@@ -60,14 +65,6 @@ export class TimeEntryDialogComponent implements OnChanges {
 
   removeMaterialRow(index: number): void {
     this.materialsArray.removeAt(index);
-  }
-
-  addQuantityRow(): void {
-    this.quantitiesArray.push(this.entryFormFactory.createQuantityGroup());
-  }
-
-  removeQuantityRow(index: number): void {
-    this.quantitiesArray.removeAt(index);
   }
 
   addConsumableRow(): void {
@@ -98,6 +95,13 @@ export class TimeEntryDialogComponent implements OnChanges {
     }
 
     const payload = this.entryFormFactory.buildPayload(this.entryForm);
+
+    // Au moins une quantite est attendue quand l'article a des unites.
+    if (this.quantitiesArray.length > 0 && payload.quantities.length === 0) {
+      this.toast('warn', 'Saisissez au moins une quantite');
+      return;
+    }
+
     const request = this.entry
       ? this.timeEntries.updateEntry(this.entry.id, payload)
       : this.timeEntries.createEntry(payload);
@@ -129,6 +133,7 @@ export class TimeEntryDialogComponent implements OnChanges {
       .pipe(take(1))
       .subscribe(([employees, articles, membership]) => {
         this.entryFormFactory.applyDefaults(this.entryForm, employees, articles);
+        this.rebuildQuantities();
         const employeeControl = this.entryForm.get('employeeId');
 
         if (membership?.role === 'employee') {
@@ -139,6 +144,22 @@ export class TimeEntryDialogComponent implements OnChanges {
           employeeControl?.enable({ emitEvent: false });
         }
       });
+  }
+
+  /**
+   * Reconstruit les lignes de quantites a partir des unites de
+   * l'article selectionne (pre-remplies avec les quantites de la
+   * saisie en cours d'edition le cas echeant).
+   */
+  private rebuildQuantities(): void {
+    const articleId = this.entryForm.get('articleId')?.value;
+    this.references.articles$.pipe(take(1)).subscribe((articles) => {
+      const article = articles.find((item) => item.id === articleId) || null;
+      this.entryForm.setControl(
+        'quantities',
+        this.entryFormFactory.createQuantitiesArray(article, this.entry?.quantities),
+      );
+    });
   }
 
   private toast(severity: 'success' | 'info' | 'warn' | 'error', detail: string): void {

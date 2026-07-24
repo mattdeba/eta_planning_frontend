@@ -5,6 +5,7 @@ import { TimeEntriesFacade } from '../../data/facades/time-entries.facade';
 import {
   employeeLabel,
   entryMaterialLabel,
+  entryQuantitiesLabel,
   formatMinutes,
   validationLabel,
   validationSeverity,
@@ -26,6 +27,7 @@ export class DashboardComponent {
 
   public readonly employeeLabel = employeeLabel;
   public readonly entryMaterialLabel = entryMaterialLabel;
+  public readonly entryQuantitiesLabel = entryQuantitiesLabel;
   public readonly formatMinutes = formatMinutes;
   public readonly validationLabel = validationLabel;
   public readonly validationSeverity = validationSeverity;

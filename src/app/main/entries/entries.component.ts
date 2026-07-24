@@ -10,10 +10,10 @@ import { TimeEntriesFacade } from '../../data/facades/time-entries.facade';
 import { VALIDATION_OPTIONS } from '../../shared/planning.constants';
 import {
   currentMonthPeriod,
-  dateToIso,
+  dateToDay,
   employeeLabel,
   entryMaterialLabel,
-  formatMinutes,
+  entryQuantitiesLabel,
   validationLabel,
   validationSeverity,
 } from '../../shared/utils/planning-utils';
@@ -29,13 +29,14 @@ export class EntriesComponent implements OnInit {
   public readonly employeeOptions$ = this.references.employeeOptions$;
   public readonly clientOptions$ = this.references.clientOptions$;
   public readonly materialOptions$ = this.references.materialOptions$;
+  public readonly articleOptions$ = this.references.articleOptions$;
   public readonly validationOptions = VALIDATION_OPTIONS;
   public entryDialog = false;
   public selectedEntry: TimeEntry | null = null;
 
   public readonly employeeLabel = employeeLabel;
   public readonly entryMaterialLabel = entryMaterialLabel;
-  public readonly formatMinutes = formatMinutes;
+  public readonly entryQuantitiesLabel = entryQuantitiesLabel;
   public readonly validationLabel = validationLabel;
   public readonly validationSeverity = validationSeverity;
 
@@ -90,8 +91,10 @@ export class EntriesComponent implements OnInit {
   private buildSearchPayload(): TimeEntrySearch {
     const filters = this.filtersForm.getRawValue();
     const payload: TimeEntrySearch = {
-      start: dateToIso(filters.start),
-      end: dateToIso(filters.end),
+      // Dates « YYYY-MM-DD » : le backend filtre sur le champ `date`,
+      // un ISO horodaté local le décalerait d'un jour (comparaison UTC).
+      start: dateToDay(filters.start),
+      end: dateToDay(filters.end),
     };
 
     if (filters.clientIds?.length) payload.clientIds = filters.clientIds;
