@@ -3,7 +3,12 @@ import { distinctUntilChanged, map, Observable, shareReplay, Subject } from 'rxj
 import { Article, Client, Employee, Eta, EtaUserAccount, Material, Tariff, TariffCategory, Unit } from '../eta-planning.models';
 import { ReferencesStore } from '../stores/references/references.store';
 import { ReferencesState } from '../stores/references/references.state';
-import { AdminType, SelectOption } from '../../shared/planning.constants';
+import { AdminType, SelectOption, ACTIVITY_ARTICLE_TYPES } from '../../shared/planning.constants';
+
+const toArticleOption = (article: Article): SelectOption => ({
+  label: `${article.code} - ${article.name}${article.isActive ? '' : ' (inactif)'}`,
+  value: article.id,
+});
 
 @Injectable({ providedIn: 'root' })
 export class ReferencesFacade {
@@ -63,11 +68,24 @@ export class ReferencesFacade {
   );
 
   public readonly articleOptions$ = this.articles$.pipe(
+    map((articles) => articles.map(toArticleOption)),
+  );
+
+  /** Activites (articles facturables) du selecteur principal des saisies. */
+  public readonly activityOptions$ = this.articles$.pipe(
     map((articles) =>
-      articles.map((article) => ({
-        label: `${article.code} - ${article.name}${article.isActive ? '' : ' (inactif)'}`,
-        value: article.id,
-      })),
+      articles
+        .filter((article) => ACTIVITY_ARTICLE_TYPES.includes(article.type))
+        .map(toArticleOption),
+    ),
+  );
+
+  /** Consommables du sous-formulaire « Consommables » des saisies. */
+  public readonly consumableOptions$ = this.articles$.pipe(
+    map((articles) =>
+      articles
+        .filter((article) => article.type === 'consumable')
+        .map(toArticleOption),
     ),
   );
 

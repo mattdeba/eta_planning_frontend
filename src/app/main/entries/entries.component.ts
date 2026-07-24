@@ -29,7 +29,7 @@ export class EntriesComponent implements OnInit {
   public readonly employeeOptions$ = this.references.employeeOptions$;
   public readonly clientOptions$ = this.references.clientOptions$;
   public readonly materialOptions$ = this.references.materialOptions$;
-  public readonly articleOptions$ = this.references.articleOptions$;
+  public readonly activityOptions$ = this.references.activityOptions$;
   public readonly validationOptions = VALIDATION_OPTIONS;
   public entryDialog = false;
   public selectedEntry: TimeEntry | null = null;

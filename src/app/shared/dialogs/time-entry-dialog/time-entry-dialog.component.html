@@ -17,8 +17,8 @@
       <p-dropdown [options]="clientOptions$ | async" formControlName="clientId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" [showClear]="true" appendTo="body"></p-dropdown>
     </label>
     <label>
-      Article principal
-      <p-dropdown [options]="articleOptions$ | async" formControlName="articleId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" appendTo="body"></p-dropdown>
+      Activite principale
+      <p-dropdown [options]="activityOptions$ | async" formControlName="articleId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" appendTo="body"></p-dropdown>
     </label>
     <label>
       Date
@@ -89,7 +89,7 @@
     </div>
     <div formArrayName="consumables">
       <div class="subform-row consumable" *ngFor="let row of consumablesArray.controls; let i = index" [formGroupName]="i">
-        <p-dropdown [options]="articleOptions$ | async" formControlName="articleId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" placeholder="Article" appendTo="body"></p-dropdown>
+        <p-dropdown [options]="consumableOptions$ | async" formControlName="articleId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" placeholder="Article" appendTo="body"></p-dropdown>
         <p-dropdown [options]="materialOptions$ | async" formControlName="materialId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" [showClear]="true" placeholder="Materiel" appendTo="body"></p-dropdown>
         <p-dropdown [options]="tariffOptions$ | async" formControlName="tariffId" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [resetFilterOnHide]="true" [autoDisplayFirst]="false" [showClear]="true" placeholder="Tarif" appendTo="body"></p-dropdown>
         <p-inputNumber formControlName="quantity" placeholder="Quantite" [min]="0" [minFractionDigits]="0" [maxFractionDigits]="3"></p-inputNumber>

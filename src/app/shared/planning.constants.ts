@@ -51,6 +51,13 @@ export const ARTICLE_TYPE_OPTIONS: Array<{ label: string; value: ArticleType }> 
   { label: 'Consommable', value: 'consumable' },
 ];
 
+/**
+ * Types d'articles proposes comme « Activite » dans les formulaires de
+ * saisie (les consommables ont leur propre selecteur, les autres types
+ * ne sont pas saisissables comme activite).
+ */
+export const ACTIVITY_ARTICLE_TYPES: ArticleType[] = ['billable', 'client_service', 'general_work'];
+
 export const ETA_USER_ROLE_OPTIONS: Array<{ label: string; value: 'employee' | 'admin' }> = [
   { label: 'Employe', value: 'employee' },
   { label: 'Admin', value: 'admin' },

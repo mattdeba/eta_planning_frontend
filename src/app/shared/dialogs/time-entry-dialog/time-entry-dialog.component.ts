@@ -23,7 +23,8 @@ export class TimeEntryDialogComponent implements OnChanges {
   public readonly employeeOptions$ = this.references.employeeOptions$;
   public readonly clientOptions$ = this.references.clientOptions$;
   public readonly materialOptions$ = this.references.materialOptions$;
-  public readonly articleOptions$ = this.references.articleOptions$;
+  public readonly activityOptions$ = this.references.activityOptions$;
+  public readonly consumableOptions$ = this.references.consumableOptions$;
   public readonly tariffOptions$ = this.references.tariffOptions$;
   public readonly entryForm = this.entryFormFactory.create();
 
