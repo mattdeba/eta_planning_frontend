@@ -1,0 +1,23 @@
+services:
+  my_eta_planning_frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        CONFIG_ENV: production
+    image: my_eta_planning_frontend:latest
+    container_name: my_eta_planning_frontend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      API_TARGET_URL: http://my_eta_planning_api:3000
+    ports:
+      - '127.0.0.1:8099:8080'
+    networks:
+      - my_eta_planning
+
+networks:
+  my_eta_planning:
+    external: true
+    name: my_eta_planning
